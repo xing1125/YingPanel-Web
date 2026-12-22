@@ -1,14 +1,16 @@
-# Guoba 云崽管理后台（前端）
+# 荧崽管理后台（前端）
 
-> 云崽 Bot 锅巴插件的后台管理前端，基于 [guoba-yunzai/guoba-plugin-web](https://github.com/guoba-yunzai/guoba-plugin-web) 深度定制。
+> 云崽 Bot 的荧崽管理后台前端，基于 [Guoba-Plugin 前端](https://github.com/guoba-yunzai/guoba-plugin-web) 二次开发并深度定制。
 >
-> 目标很直接：把锅巴原来那些零散的配置表单，做成一套**真正能用的后台管理系统** —— 有数据看板、有账号与群聊管理、有统一的组件语言，而不是一堆「施工中」占位页。
+> 兼容说明：`/guoba` 路由、`guoba-access-token`、`guoba.support.js` 等沿用原 Guoba 技术标识；本项目基于 Guoba-Plugin 前端二次开发，原始版权归上游作者所有。
+>
+> 目标很直接：把原来那些零散的配置表单，做成一套**真正能用的后台管理系统** —— 有数据看板、有账号与群聊管理、有统一的组件语言，而不是一堆「施工中」占位页。
 
 ![Vue](https://img.shields.io/badge/Vue-3.2-42b883) ![Vite](https://img.shields.io/badge/Vite-5-646cff) ![AntD](https://img.shields.io/badge/Ant%20Design%20Vue-3-1677ff)
 
 ## 它做了什么
 
-原版锅巴的管理界面只有「配置」和「插件列表」，账号、群、统计这些要么是占位页，要么得去 Redis 里翻。这个分支补齐了整条链路：
+原版管理界面只有「配置」和「插件列表」，账号、群、统计这些要么是占位页，要么得去 Redis 里翻。这个分支补齐了整条链路：
 
 | 模块 | 能干什么 |
 |---|---|
@@ -31,18 +33,18 @@
 ```bash
 # 前端开发
 yarn install
-yarn dev            # 前端热更新，代理到本地锅巴
+yarn dev            # 前端热更新，代理到本地荧后台
 
-# 构建 + 部署到锅巴插件
+# 构建 + 部署到荧后台插件
 yarn build
 bash deploy-to-guoba.sh
 ```
 
-`deploy-to-guoba.sh` 会把 `dist` 拷到 `Guoba-Plugin/server/static`，旧版本自动备份成 `static.bak.<时间戳>`，**重启 Bot 后生效**。
+`deploy-to-guoba.sh` 会把 `dist` 拷到荧后台插件目录（`plugins/YingPanel/server/static`，旧目录 `plugins/Guoba-Plugin/server/static` 同样兼容），旧版本自动备份成 `static.bak.<时间戳>`，**重启 Bot 后生效**。
 
-> ⚠️ `VITE_PUBLIC_PATH` 必须保持 `/guoba-plugin-mock-root`，与锅巴 `utils/paths.js` 的 `realMountPrefix` 一致，否则静态资源 404。
+> ⚠️ `VITE_PUBLIC_PATH` 必须保持 `/guoba-plugin-mock-root`，与荧后台 `utils/paths.js` 的 `realMountPrefix` 一致，否则静态资源 404。
 >
-> ⚠️ 锅巴默认 `helloTRSS: true`，会与 Bot 共享端口，后台地址是 `http://<IP>:<Bot端口>/guoba/`，不是 `application.yaml` 里的 50831。
+> ⚠️ 荧后台默认 `helloTRSS: true`，会与 Bot 共享端口，后台地址是 `http://<IP>:<Bot端口>/guoba/`，不是 `application.yaml` 里的 50831。
 
 ## 目录介绍
 
@@ -71,7 +73,7 @@ src/
 │   └── var/ index.less        #   上游 vben 原有的变量与入口（index.less 引入本 fork 的两个 less）
 │
 ├── views/
-│   ├── guoba/                 # ★ 锅巴页面（本 fork 的主战场）
+│   ├── guoba/                 # ★ 荧后台页面（本 fork 的主战场）
 │   │   ├── system/            #   后台数据模块
 │   │   │   ├── dashboard/     #     数据总览 /dashboard
 │   │   │   ├── groups/        #     群数据 /groups
@@ -95,7 +97,7 @@ src/
 │       ├── iframe/            #   内嵌页容器
 │       └── error-log/         #   错误日志（开发者调试页，不在菜单）
 │
-├── components/Guoba/          # 锅巴业务组件（GPluginModal 插件详情弹窗等）
+├── components/Guoba/          # 荧后台业务组件（GPluginModal 插件详情弹窗等）
 ├── layouts/                   # 框架布局（顶栏深浅开关挂在 header/index.vue）
 ├── router/                    # 路由（菜单由后端 systemMenus.js 下发，前端靠
 │                              #   import.meta.glob 把菜单的 component 字符串解析成组件）
