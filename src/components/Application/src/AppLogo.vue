@@ -4,9 +4,20 @@
 -->
 <template>
   <div class="anticon" :class="getAppLogoClass" @click="goHome">
-    <img src="../../../assets/images/logo.png" />
+    <svg viewBox="0 0 52 52" role="img" aria-label="荧" class="app-logo__mark">
+      <defs>
+        <linearGradient id="lgiIce" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#C9E2FF" />
+          <stop offset="1" stop-color="#5A9BE0" />
+        </linearGradient>
+      </defs>
+      <circle cx="26" cy="26" r="24" fill="rgba(143,192,245,.12)" stroke="url(#lgiIce)" stroke-width="1.5" />
+      <circle cx="26" cy="26" r="19" fill="none" stroke="rgba(143,192,245,.35)" stroke-width="1" stroke-dasharray="3 4" />
+      <path d="M 24 13 Q 25.8 22.2 35 24 Q 25.8 25.8 24 35 Q 22.2 25.8 13 24 Q 22.2 22.2 24 13 Z" fill="url(#lgiIce)" />
+      <path d="M 35 31 Q 35.9 35.1 40 36 Q 35.9 36.9 35 41 Q 34.1 36.9 30 36 Q 34.1 35.1 35 31 Z" fill="rgba(201,226,255,.85)" />
+    </svg>
     <div class="ml-2 truncate md:opacity-100" :class="getTitleClass" v-show="showTitle">
-      {{ title }}
+      {{ shortTitle }}
     </div>
   </div>
 </template>
@@ -38,6 +49,8 @@
   const { getCollapsedShowTitle } = useMenuSetting();
   const userStore = useUserStore();
   const { title } = useGlobSetting();
+  // 顶部导航布局下标题空间有限：只保留主名（如「荧 · LUMI」→「荧」）
+  const shortTitle = computed(() => String(unref(title) || '').split(/[·|]/)[0].trim() || unref(title));
   const go = useGo();
 
   const getAppLogoClass = computed(() => [prefixCls, props.theme, { 'collapsed-show-title': unref(getCollapsedShowTitle) }]);
@@ -65,7 +78,13 @@
 
     /* 图标尺寸必须显式约束：img 默认按原始像素渲染，换成分辨率更高的实心图标后
      * 会直接撑破侧栏/登录页的 logo 槽位。用变量让各处按需覆盖。 */
-    img {
+    svg.app-logo__mark {
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+  }
+
+  img {
       flex: 0 0 auto;
       width: var(--app-logo-size, 32px);
       height: var(--app-logo-size, 32px);

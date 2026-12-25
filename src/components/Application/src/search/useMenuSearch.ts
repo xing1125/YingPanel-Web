@@ -14,13 +14,43 @@ export interface SearchResult {
   icon?: string;
   /** 一级菜单名，结果里显示归属 */
   group?: string;
+  /** 别名关键词（不显示，只参与匹配） */
+  alias?: string;
 }
 
 /**
  * 空输入时的常用入口（按日常使用频率排序）。
  * 命中不了的路径会被自动跳过，因此菜单增删不会把它弄坏。
  */
-const QUICK_PATHS = ['/home', '/console', '/dashboard', '/groups', '/users-data', '/sign', '/plugins-data', '/account'];
+const QUICK_PATHS = ['/home', '/console', '/lumi', '/groups', '/users-data', '/sign', '/plugin-health', '/account'];
+
+/**
+ * 页面别名：搜索词 → 命中页。
+ * 解决「菜单名不好搜」的问题——打「驾驶舱」能找到「荧」，打「投屏」能找到「状态大屏」。
+ */
+const ALIAS: Record<string, string> = {
+  '/lumi': '驾驶舱 机器人 记忆 情绪 立绘 小窝 她的',
+  '/screen': '投屏 大屏 状态 展示 电视 大显示器',
+  '/home': '首页 总览 面板 数据',
+  '/console': '控制台 运行 实时 状态',
+  '/groups': '群 群聊 活跃 排行 群组',
+  '/users-data': '用户 成员 活跃 名单',
+  '/rank': '战力 排行 榜单 排名',
+  '/command': '指令 命令 使用 统计',
+  '/sign': '签到 打卡 日历',
+  '/scheduler': '定时 任务 计划 cron',
+  '/files': '文件 资源 管理',
+  '/account': '账号 机器人 登录 连接',
+  '/uid': '游戏 uid 绑定 米游社',
+  '/sys-users': '后台 用户 管理员 权限',
+  '/audit': '审计 记录 操作',
+  '/logs': '日志 运行 报错',
+  '/config': '配置 设置 参数',
+  '/plugin-health': '插件 健康 体积',
+  '/db-health': '数据 健康 数据库 缓存',
+  '/alert-center': '告警 预警 通知 提醒',
+  '/about': '关于 版本 更新',
+};
 
 const QUICK_MAX = 8;
 
@@ -74,7 +104,8 @@ export function useMenuSearch(refs: Ref<HTMLElement[]>, scrollWrap: Ref<ElRef>, 
       const g = group || name;
       const isLeaf = !Array.isArray(children) || children.length === 0;
       if (!hideMenu && isLeaf && path) {
-        ret.push({ name, path, icon, group: group });
+        const key = Object.keys(ALIAS).find((k) => path === k || String(path).endsWith(k));
+        ret.push({ name, path, icon, group: group, alias: key ? ALIAS[key] : undefined });
       }
       if (!meta?.hideChildrenInMenu && Array.isArray(children) && children.length) {
         ret.push(...collectLeaves(children, g));
@@ -118,7 +149,10 @@ export function useMenuSearch(refs: Ref<HTMLElement[]>, scrollWrap: Ref<ElRef>, 
       return;
     }
     const reg = createSearchReg(kw);
-    searchResult.value = leaves.filter((it) => reg.test(it.name)).slice(0, 40);
+    const nameHits = leaves.filter((it) => reg.test(it.name));
+    const aliasHits = leaves.filter((it) => !reg.test(it.name) && it.alias && reg.test(it.alias));
+    // 命中页面名的排前面，别名命中的补在后
+    searchResult.value = [...nameHits, ...aliasHits].slice(0, 40);
     activeIndex.value = searchResult.value.length ? 0 : -1;
   }
 

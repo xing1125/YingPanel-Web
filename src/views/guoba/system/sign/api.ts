@@ -264,6 +264,14 @@ const enum SignApi {
   userRestore = '/admin/sign/users/restore',
   health = '/admin/sign/health',
   healthCheck = '/admin/sign/health/check',
+  realtime = '/admin/sign/realtime',
+}
+
+/** 实时看板链接（Lotus /lotus/checkin 同源 iframe） */
+export interface SignRealtime {
+  available: boolean;
+  url?: string;
+  reason?: string;
 }
 
 export const signApi = {
@@ -299,6 +307,10 @@ export const signApi = {
   /** 立即体检：评估 + 新告警推送主人 */
   runHealthCheck() {
     return defHttp.post<SignHealth>({ url: SignApi.healthCheck, params: { confirm: true } });
+  },
+  /** 实时签到看板链接（Lotus /lotus/checkin，同源 iframe 用） */
+  getRealtime() {
+    return defHttp.get<SignRealtime>({ url: SignApi.realtime });
   },
 };
 
@@ -408,5 +420,103 @@ export const wavesApi = {
   },
   getDay(date: string) {
     return defHttp.get<WavesDay>({ url: `${WavesApi.day}/${date}` });
+  },
+};
+
+/* ============================ 终末地 / 异环签到 ============================ */
+
+/** 台账单条记录（两个插件 data/signLedger.jsonl 的一行） */
+export interface LedgerRecord {
+  date: string;
+  time: string;
+  qq: string;
+  /** 角色名（台账里存的就是 roleName） */
+  name: string;
+  nick?: string;
+  roleId: string;
+  status: 'ok' | 'already' | 'fail';
+  ok: boolean;
+  already: boolean;
+  msg: string;
+  rewards?: { name: string; num: number }[];
+  rewardText: string;
+}
+
+export interface LedgerTrendPoint {
+  date: string;
+  total: number;
+  ok: number;
+  fail: number;
+  already: number;
+  users: number;
+}
+
+export interface LedgerToday extends LedgerTrendPoint {
+  rate: number;
+}
+
+export interface LedgerOverview {
+  available: boolean;
+  meta: {
+    available: boolean;
+    game?: string;
+    gameName?: string;
+    path?: string;
+    records?: number;
+    firstDate?: string | null;
+    lastDate?: string | null;
+    lastAt?: string | null;
+    /** 插件里登录过的账号数 */
+    accounts?: number;
+    /** 有可用登录态的账号数 */
+    loggedIn?: number;
+    /** 已绑定角色数 */
+    roles?: number;
+    /** 订阅签到结果推送的人数 */
+    subs?: number;
+    source?: string;
+  };
+  today: LedgerToday | null;
+  trend: LedgerTrendPoint[];
+  recent: LedgerRecord[];
+  summary?: { days: number; records: number; users: number; avgOkRate: number };
+}
+
+export interface LedgerDayUser {
+  qq: string;
+  name: string;
+  roleId: string;
+  ok: number;
+  fail: number;
+  already: number;
+  rewards: string;
+  msg: string;
+  status: 'ok' | 'partial' | 'fail';
+}
+
+export interface LedgerDay {
+  date: string;
+  available: boolean;
+  total: number;
+  ok: number;
+  fail: number;
+  already: number;
+  users: number;
+  rate: number;
+  userList: LedgerDayUser[];
+}
+
+/** game 支持 end（终末地）/ nte（异环）/ ark（明日方舟） */
+export type LedgerGame = 'end' | 'nte' | 'ark';
+
+export const ledgerSignApi = {
+  getOverview(game: LedgerGame, days = 14) {
+    return defHttp.get<LedgerOverview>({ url: `/admin/sign/ledger/${game}/overview`, params: { days } });
+  },
+  getRecords(game: LedgerGame, params: { date?: string; q?: string; ok?: string; page?: number; size?: number }) {
+    return defHttp.get<SignPage>({ url: `/admin/sign/ledger/${game}/records`, params });
+  },
+  getDay(game: LedgerGame, date: string) {
+    return defHttp.get<LedgerDay>({ url: `/admin/sign/ledger/${game}/day/${date}` });
   },
 };

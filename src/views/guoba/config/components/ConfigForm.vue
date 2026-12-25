@@ -32,6 +32,7 @@
   import { useMessage } from '/@/hooks/web/useMessage';
   import { ScrollContainer } from '/@/components/Container';
   import { queryConfigData, saveConfigData, removeCardForm } from '../config.api';
+  import { normalizeConfigSchemas } from '../schemaConstraints';
   import CardForm from './CardForm.vue';
   import ArrayForm from './ArrayForm.vue';
 
@@ -72,7 +73,7 @@
       function useNormalForm(card: any, other?): FormType {
         const [register, actions] = useForm({
           labelWidth: 104,
-          schemas: card.schemas,
+          schemas: normalizeConfigSchemas(card.schemas),
           labelAlign: 'right',
           showActionButtonGroup: false,
           // 后台规格：宽屏两列网格，窄屏单列，避免输入框被拉满整行

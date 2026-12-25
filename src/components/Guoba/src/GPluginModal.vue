@@ -42,7 +42,12 @@
           </a-tab-pane>
           <a-tab-pane tab="README" key="readme">
             <div v-if="loading"></div>
-            <a-empty v-else-if="!readme" description="README 读取失败" />
+            <div v-else-if="!readme" class="gm-readme-empty">
+              <a-empty description="README 读取失败" />
+              <a-button size="small" :pre-icon="$gm('redo')" :loading="loading" @click="getReadme">
+                重试
+              </a-button>
+            </div>
             <MarkdownViewer v-else :value="readme" @initOk="onInitOk" />
           </a-tab-pane>
         </a-tabs>
@@ -190,7 +195,8 @@
 
       watch(activeKey, (val) => {
         if (val === 'readme') {
-          if (readme.value) {
+          // P0-2：切到 README 且尚未加载时才拉取（原逻辑写成「已加载才拉取」，反了）
+          if (!readme.value) {
             getReadme();
           }
         } else if (val === 'config') {
@@ -381,6 +387,7 @@
         installNow,
         uninstall,
         onInitOk,
+        getReadme,
       };
     },
   });
@@ -393,48 +400,6 @@
   .@{prefix-cls} {
     .ant-modal-body > .scrollbar {
       padding-top: 0;
-    }
-
-    /* 弹窗本体跟随设计令牌（深色主题下 antd 默认仍是浅底） */
-    .ant-modal-content {
-      background: var(--g-card-bg);
-      border: 1px solid var(--g-card-border);
-      border-radius: 14px;
-      box-shadow: var(--g-card-shadow);
-    }
-
-    .ant-modal-header {
-      padding: 14px 18px 12px;
-      margin-bottom: 0;
-      background: transparent;
-      border-bottom: 1px solid var(--g-card-border);
-    }
-
-    .ant-modal-title {
-      font-size: 13.5px;
-      font-weight: 650;
-      color: var(--g-text);
-      letter-spacing: 0.3px;
-    }
-
-    .ant-modal-close {
-      color: var(--g-text-mute);
-    }
-
-    .ant-modal-close:hover {
-      color: var(--g-text);
-      background: var(--g-hover);
-    }
-
-    .ant-modal-body {
-      padding: 14px 18px 6px;
-      color: var(--g-text);
-    }
-
-    .ant-modal-footer {
-      padding: 12px 18px 14px;
-      margin-top: 0;
-      border-top: 1px solid var(--g-card-border);
     }
 
     .ant-tabs-tab {
@@ -608,6 +573,18 @@
 
     .gm-muted {
       color: var(--g-text-mute);
+    }
+
+    /* README 读取失败：空态 + 重试按钮 */
+    .gm-readme-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 0;
+
+      .ant-empty {
+        margin-bottom: 12px;
+      }
     }
 
     /* -------- Footer -------- */

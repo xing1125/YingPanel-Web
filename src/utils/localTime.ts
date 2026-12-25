@@ -19,6 +19,15 @@ export function fmtDateTime(iso?: string | null): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+/** 2026-10-20 21:41:04（带秒，审计/流水等需要精确到秒的场景） */
+export function fmtFullTime(iso?: string | null): string {
+  const raw = String(iso || '').trim();
+  if (!raw) return '';
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return raw.replace('T', ' ').slice(0, 19);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
 /** 10-20 21:41（省略年份，表格里省地方） */
 export function fmtTimeShort(iso?: string | null): string {
   const s = fmtDateTime(iso);

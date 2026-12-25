@@ -139,6 +139,44 @@
     height: @ctl-h-lg;
   }
 
+  /* 按钮拉进同一套高度体系：md=32 / sm=28 / lg=38，和 gc-* / ant-input 完全对齐。
+   * antd 默认 small 只有 24px，跟 28 的搜索框、工具条排一排永远差一截；
+   * line-height 同步收，不然锁高之后文字不居中。圆角跟随输入框（sm 圆角更小一档）。 */
+  .ant-btn {
+    height: @ctl-h;
+    padding: 0 14px;
+    line-height: @ctl-h - 2;
+    border-radius: @ctl-radius;
+  }
+
+  .ant-btn-sm {
+    height: @ctl-h-sm;
+    padding: 0 10px;
+    font-size: 12px;
+    line-height: @ctl-h-sm - 2;
+    border-radius: @ctl-radius-sm;
+  }
+
+  .ant-btn-lg {
+    height: @ctl-h-lg;
+    padding: 0 18px;
+    line-height: @ctl-h-lg - 2;
+  }
+
+  /* 图标按钮（圆形 / 纯图标）：锁定正方形，避免被上面的 padding 拉成长条 */
+  .ant-btn-icon-only {
+    padding: 0;
+    width: @ctl-h;
+  }
+
+  .ant-btn-sm.ant-btn-icon-only {
+    width: @ctl-h-sm;
+  }
+
+  .ant-btn-lg.ant-btn-icon-only {
+    width: @ctl-h-lg;
+  }
+
   /* ------------------------------ 2. 交互态 ------------------------------ */
 
   .ant-input::placeholder,

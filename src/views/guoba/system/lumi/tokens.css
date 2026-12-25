@@ -1,0 +1,574 @@
+/* ============================================================
+ * 荧前端设计 token —— 唯一权威定义（阶段 0 地基）
+ *
+ * 语义层 --ui-*：所有组件只允许用这一层。
+ * 别名层 --mt-*：MemoryTab 历史变量，指向语义层，新代码禁止使用。
+ * （index.vue 侧的 lm-* 从未定义过变量，它走 Guoba 宿主的 --g-*，
+ *   属于"宿主语义"，阶段 1 拆组件时统一收编。）
+ *
+ * 双主题：浅色为默认，html[data-theme='dark'] 覆盖。
+ * 验收：本文件上线后页面像素必须与迁移前一致。
+ * ============================================================ */
+
+:root {
+  /* —— 表面 —— */
+  --ui-card: #ffffff;
+  --ui-card-2: #F4F8FE;
+  --ui-page: #EDF2FA;
+
+  /* —— 线：带一点藏青，不是纯黑 —— */
+  --ui-line: rgb(40 70 130 / 14%);
+  --ui-line-soft: rgb(40 70 130 / 7%);
+  --ui-chip-line: rgb(40 70 130 / 18%);
+  --ui-chip-bg: rgb(40 70 130 / 4%);
+  --ui-faint: rgb(40 70 130 / 4%);
+
+  /* —— 文字 —— */
+  --ui-text: #1B2742;
+  --ui-dim: #5A6F92;
+  /* 三级文字：上一轮灰色归并时组件已在用，但这里漏定义了（24 处颜色靠继承） */
+  --ui-dim-2: #4F6485;
+
+  /* —— 强调：发色中段压深，过 AA —— */
+  --ui-accent: #2E6FB8;
+  --ui-accent-soft: rgb(46 111 184 / 20%);
+
+  /* —— 语义色 —— */
+  --ui-ok: #2F7D6A;
+  --ui-warn: #8A5A12;
+  --ui-err: #A33B4E;
+  /* 暖色：取自肤色，只给她自己用（心情、亲密度） */
+  --ui-warm: #9C5A42;
+
+  /* —— 几何 —— */
+  --ui-radius-s: 10px;
+  --ui-radius-m: 14px;
+  --ui-radius-pill: 999px;
+
+  /* —— 字号阶梯（版式规范）—— */
+  --ui-fs-xs: 12px;
+  --ui-fs-sm: 12.5px;
+  --ui-fs-base: 13px;
+  --ui-fs-md: 14px;
+  --ui-fs-lg: 16px;
+  --ui-fs-xl: 22px;
+  --ui-fs-num: 32px;
+
+  /* ===== 契约 v3 追加（2026-11-04） =====
+     只新增名字，不改任何既有值与组件类：
+     字体 6 档 / 间距 6 档 / 圆角 3 档 / 层级 3 档 / 动效 3 档 */
+  --ui-fs-1: 11px;
+  --ui-fs-2: 12px;
+  --ui-fs-3: 13px;
+  --ui-fs-4: 15px;
+  --ui-fs-5: 22px;
+  --ui-fs-6: 24px;
+  --ui-fs-display: 32px;
+
+  --ui-space-1: 4px;
+  --ui-space-2: 8px;
+  --ui-space-3: 12px;
+  --ui-space-4: 16px;
+  --ui-space-5: 24px;
+  --ui-space-6: 32px;
+
+  --ui-r-s: 8px;
+  --ui-r-m: 12px;
+  --ui-r-pill: 999px;
+
+  --ui-elev-0: none;
+  --ui-elev-1: 0 2px 8px rgb(16 40 70 / 8%);
+  --ui-elev-2: 0 12px 32px rgb(16 40 70 / 14%);
+
+  --ui-dur-1: 120ms;
+  --ui-dur-2: 200ms;
+  --ui-dur-3: 320ms;
+  --ui-ease: cubic-bezier(.2, .6, .2, 1);
+
+  --ui-accent-ink: #1D5590;
+
+  /* —— 别名层：MemoryTab 历史变量 → 语义层 —— */
+  --mt-card: var(--ui-card);
+  --mt-card-2: var(--ui-card-2);
+  --mt-line: var(--ui-line);
+  --mt-line-soft: var(--ui-line-soft);
+  --mt-text: var(--ui-text);
+  --mt-dim: var(--ui-dim);
+  --mt-faint: var(--ui-faint);
+  --mt-accent: var(--ui-accent);
+  --mt-accent-soft: var(--ui-accent-soft);
+  --mt-chip-line: var(--ui-chip-line);
+  --mt-chip-bg: var(--ui-chip-bg);
+}
+
+html[data-theme='dark'] {
+  /* 藏青取自水手服，卡片比页面亮一档 */
+  --ui-card: #121A2E;
+  --ui-card-2: #18223A;
+  --ui-page: #0A1020;
+
+  --ui-line: rgb(150 180 235 / 10%);
+  --ui-line-soft: rgb(150 180 235 / 6%);
+  --ui-chip-line: rgb(150 180 235 / 16%);
+  --ui-chip-bg: rgb(150 180 235 / 5%);
+  --ui-faint: rgb(150 180 235 / 4%);
+
+  --ui-text: #EAF1FF;
+  --ui-dim: #9DB0CE;
+  --ui-dim-2: #7C90B2;
+
+  --ui-accent: #8FC0F5;
+  --ui-accent-soft: rgb(143 192 245 / 20%);
+  --ui-accent-ink: #C9E2FF;
+
+  --ui-ok: #8FE3D0;
+  --ui-warn: #F0C987;
+  --ui-err: #E89AA8;
+  --ui-warm: #F2C9B8;
+}
+
+/* ============ 基础件（全局，ui- 前缀；新组件优先用这些） ============ */
+
+/* 信息药丸：状态、计数、标签 */
+.ui-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  font-size: var(--ui-fs-xs);
+  border: 1px solid var(--ui-chip-line);
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-chip-bg);
+  color: var(--ui-text);
+}
+
+/* 空态：无数据时的引导 */
+.ui-empty {
+  padding: 22px 12px;
+  font-size: var(--ui-fs-base);
+  color: var(--ui-dim);
+  text-align: center;
+}
+
+/* 错误态：附重试动作位 */
+.ui-err {
+  padding: 12px 14px;
+  font-size: var(--ui-fs-sm);
+  color: var(--ui-err);
+  border: 1px solid rgb(163 45 45 / 35%);
+  border-radius: var(--ui-radius-s);
+  background: rgb(163 45 45 / 8%);
+}
+
+/* 键值行：左键右值 */
+.ui-kv {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: var(--ui-fs-sm);
+  color: var(--ui-text);
+}
+.ui-kv > em {
+  font-style: normal;
+  color: var(--ui-dim);
+}
+
+/* ============================================================
+   跨组件共享块（scoped 拆组件后必须全局）
+   ------------------------------------------------------------
+   .mt-card / .mt-card__hd / .mt-no / .mt-dim 这几条会被拆出去的
+   子组件内部元素用到。子组件元素只带自己的 data-v，父组件的
+   scoped 规则命中不了——留在 MemoryTab 的 <style scoped> 里，
+   面板上表现就是「卡框还在、标题行掉样式」。
+   保留 mt- 原名而不是改 ui-，是为了零视觉风险；新组件请用上面
+   的 ui- 基础件。
+   ============================================================ */
+.mt-card {
+  border-radius: 12px;
+  padding: 13px 15px 12px;
+  background: var(--mt-card);
+  border: 1px solid var(--mt-line);
+  box-shadow: 0 1px 2px rgb(16 42 67 / 4%);
+}
+.mt-card__hd {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--mt-line-soft);
+}
+.mt-card__hd b {
+  font-size: 13px;
+  color: var(--mt-text);
+}
+.mt-card__hd span {
+  font-size: 11px;
+  color: var(--mt-dim);
+}
+.mt-no {
+  font-style: normal;
+  font-family: Consolas, monospace;
+  font-size: 10.5px;
+  color: rgb(120 190 255 / 90%);
+  margin-right: 7px;
+  letter-spacing: .06em;
+}
+.mt-dim {
+  color: var(--g-text-mute, #8296a6);
+}
+
+/* 提示行 / 加载占位：ReadyRings 里也有一句 mt-tip，必须全局 */
+  .mt-tip {
+    padding: 24px 2px 0;
+    font-size: 12px;
+    color: var(--g-text-mute, #8296a6);
+  }
+  .mt-tip.is-bad {
+    color: #d9534f;
+  }
+
+/* ============================================================
+   跨 tab 共享：指标小卡
+   ------------------------------------------------------------
+   live 的「记忆与素材」、日记的「日记卡 / 副库卡」三处都用这组类。
+   谁先用谁搬走会造成别处掉样式（日记 tab 高了 34px 才发现）。
+   ============================================================ */
+.lm-metrics {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+}
+.lm-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  background: var(--g-hover);
+  border: 1px solid var(--g-card-border);
+  border-radius: 10px;
+}
+.lm-metric span {
+  overflow: hidden;
+  font-size: 11px;
+  color: var(--g-text-sub);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lm-metric b {
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  color: var(--g-text);
+}
+.lm-metric em {
+  overflow: hidden;
+  font-size: 11px;
+  font-style: normal;
+  color: var(--g-text-mute);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 跨组件共享：标签药丸 / 副库原因标记（日记 tab 与副库面板都在用） */
+  .lm-tag {
+    display: inline-block;
+    padding: 0 6px;
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 18px;
+    color: var(--g-text-sub);
+    background: var(--g-chip-bg);
+    border-radius: 5px;
+
+    .lm-tag.is-gold {
+      color: var(--g-amber);
+      background: rgb(211 188 141 / 16%);
+    }
+
+    .lm-tag.is-green {
+      color: var(--g-green);
+      background: rgb(69 185 124 / 12%);
+    }
+
+    .lm-tag.is-red {
+      color: var(--g-red);
+      background: rgb(224 86 86 / 12%);
+    }
+
+    .lm-tag.is-blue {
+      color: var(--g-blue);
+      background: rgb(98 168 234 / 12%);
+    }
+
+    .lm-tag.is-violet {
+      color: var(--g-violet);
+      background: rgb(157 141 240 / 12%);
+    }
+  }
+  .lm-rsn {
+    padding: 1px 6px;
+    border-radius: 6px;
+    color: var(--g-text-sub);
+
+    .lm-rsn.is-evicted {
+      color: var(--g-amber);
+    }
+
+    .lm-rsn.is-dropped {
+      color: var(--g-red);
+    }
+
+    .lm-rsn.is-pinned {
+      color: var(--g-green);
+    }
+  }
+
+/* 跨组件共享：弹窗侧栏身份面板（FriendDrawer / GroupDrawer 共用；原 index.vue scoped） */
+.dm-panel {
+  padding: 14px;
+  background: var(--g-card-bg-soft);
+  border: 1px solid var(--g-card-border);
+  border-radius: 12px;
+}
+.dm-panel__title {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin-bottom: 9px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--g-text);
+}
+.dm-user {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  padding-bottom: 13px;
+  border-bottom: 1px solid var(--g-card-border);
+}
+.dm-user__avatar {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 18%);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+.dm-user__body {
+  flex: 1;
+  min-width: 0;
+}
+.dm-user__name {
+  overflow: hidden;
+  font-size: 14.5px;
+  font-weight: 650;
+  line-height: 1.35;
+  color: var(--g-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dm-user__id {
+  margin-top: 3px;
+  overflow: hidden;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--g-text-mute);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dm-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.dm-toggle {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: var(--g-card-bg-soft);
+  border: 1px solid var(--g-card-border);
+  border-radius: 10px;
+}
+.dm-toggle__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.dm-toggle__text b {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--g-text);
+}
+.dm-toggle__text i {
+  font-size: 11.5px;
+  font-style: normal;
+  color: var(--g-text-mute);
+}
+
+/* 跨组件共享：事实卡小字段（stats 页事实卡与弹窗 DrawerMain 共用；原 index.vue scoped） */
+.lm-pin {
+  color: var(--g-text-mute);
+  text-align: center;
+}
+.lm-pin.is-on {
+  color: var(--g-amber);
+}
+.lm-k {
+  color: var(--g-text-mute);
+}
+.lm-v {
+  color: var(--g-text-sub);
+  word-break: break-all;
+}
+.lm-imp {
+  color: var(--g-text-mute);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.lm-mute {
+  color: var(--g-text-mute);
+}
+
+/* 跨组件共享：名字与弱化副文本（AffinityTable/PeerTable/StatsBlocks 共用；原 index.vue scoped） */
+.lm-name {
+  color: var(--g-text);
+}
+.lm-sub {
+  margin-left: 6px;
+  font-size: 11px;
+  color: var(--g-text-mute);
+}
+
+/* 跨组件共享：表格行单元（FriendTable/GroupTable/AffinityTable 引用；原 index.vue scoped，生产一直未生效，本次提升修复） */
+.lm-note {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 9px 12px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--g-red);
+  background: rgb(224 86 86 / 10%);
+  border: 1px solid var(--g-card-border);
+  border-radius: 10px;
+}
+.lm-note.is-warn {
+  color: var(--g-amber);
+  background: rgb(211 188 141 / 14%);
+}
+.lm-person {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  min-width: 0;
+}
+.lm-person__ava {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--g-blue);
+  background: rgb(98 168 234 / 14%);
+  border-radius: 9px;
+}
+.lm-person__ava.is-group {
+  color: var(--g-violet);
+  background: rgb(157 141 240 / 16%);
+}
+.lm-person__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.4;
+}
+.lm-person__text em {
+  overflow: hidden;
+  font-style: normal;
+  color: var(--g-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lm-person__text i {
+  font-size: 11px;
+  font-style: normal;
+  color: var(--g-text-mute);
+}
+.lm-num {
+  color: var(--g-text-sub);
+  font-variant-numeric: tabular-nums;
+}
+.lm-up {
+  color: var(--g-green);
+  font-variant-numeric: tabular-nums;
+}
+.lm-score {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.lm-score b {
+  min-width: 26px;
+  color: var(--g-text);
+  font-variant-numeric: tabular-nums;
+}
+/* .g-bar 是被复用的块级进度条，塞进 .lm-score 行里要显式吃掉剩余宽度 */
+.lm-score .g-bar {
+  flex: 1;
+  min-width: 0;
+}
+/* 群列表里的开关列：点它不要冒泡去开详情 */
+.lm-switch {
+  display: inline-flex;
+  align-items: center;
+}
+.gm-panel__extra.is-off {
+  color: var(--g-amber);
+}
+
+/* 跨组件共享：错误条重试按钮（index.vue 各页签与 SelfTab 共用） */
+.lm-retry {
+  flex: none;
+  padding: 2px 10px;
+  font-size: 11.5px;
+  color: var(--g-text);
+  cursor: pointer;
+  background: var(--g-chip-bg);
+  border: 1px solid var(--g-card-border);
+  border-radius: 8px;
+}
+.lm-retry:hover {
+  background: var(--g-card-bg-soft);
+}
+
+/* 跨组件共享：搜索命中高亮（FriendTable 关键字 mark） */
+.lm-mark {
+  padding: 0 1px;
+  color: var(--g-text);
+  background: rgb(211 188 141 / 30%);
+  border-radius: 3px;
+}

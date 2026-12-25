@@ -1,0 +1,76 @@
+/**
+ * --ui-* 令牌全局桥接（2026-11-27）
+ *
+ * 问题：/home（真首页）用了 119 处 var(--ui-*)，但 --ui-* 的定义只在
+ *   views/guoba/system/lumi/tokens.css 里，且该文件只在 lumi/system 页被 import。
+ *   直接进首页时这些变量是 undefined（靠 fallback 硬编码色兜底，深浅主题不一致）。
+ *
+ * 解决：把令牌定义提到全局，值原样复制自 tokens.css —— lumi 页像素零变化。
+ *   tokens.css 里的重复定义值相同，后者覆盖也无害。
+ *
+ * 注意：这里只放令牌，不放 .ui-chip 等组件类（那些仍归 tokens.css）。
+ *   补齐 tokens.css 漏定义的 --ui-line-strong（/home 用了 2 处）。
+ */
+:root {
+  --ui-card: #ffffff;
+  --ui-card-2: #F4F8FE;
+  --ui-page: #EDF2FA;
+
+  --ui-line: rgb(40 70 130 / 14%);
+  --ui-line-strong: rgb(40 70 130 / 24%);
+  --ui-line-soft: rgb(40 70 130 / 7%);
+  --ui-chip-line: rgb(40 70 130 / 18%);
+  --ui-chip-bg: rgb(40 70 130 / 4%);
+  --ui-faint: rgb(40 70 130 / 4%);
+
+  --ui-text: #1B2742;
+  --ui-dim: #5A6F92;
+  --ui-dim-2: #4F6485;
+
+  --ui-accent: #2E6FB8;
+  --ui-accent-soft: rgb(46 111 184 / 20%);
+  --ui-accent-ink: #1D5590;
+
+  --ui-ok: #2F7D6A;
+  --ui-warn: #8A5A12;
+  --ui-err: #A33B4E;
+  --ui-warm: #9C5A42;
+
+  --ui-radius-s: 10px;
+  --ui-radius-m: 14px;
+  --ui-radius-pill: 999px;
+
+  --ui-fs-xs: 12px;
+  --ui-fs-sm: 12.5px;
+  --ui-fs-base: 13px;
+  --ui-fs-md: 14px;
+  --ui-fs-lg: 16px;
+  --ui-fs-xl: 22px;
+  --ui-fs-num: 32px;
+}
+
+html[data-theme='dark'] {
+  --ui-card: #121A2E;
+  --ui-card-2: #18223A;
+  --ui-page: #0A1020;
+
+  --ui-line: rgb(150 180 235 / 10%);
+  --ui-line-strong: rgb(150 180 235 / 20%);
+  --ui-line-soft: rgb(150 180 235 / 6%);
+  --ui-chip-line: rgb(150 180 235 / 16%);
+  --ui-chip-bg: rgb(150 180 235 / 5%);
+  --ui-faint: rgb(150 180 235 / 4%);
+
+  --ui-text: #EAF1FF;
+  --ui-dim: #9DB0CE;
+  --ui-dim-2: #7C90B2;
+
+  --ui-accent: #8FC0F5;
+  --ui-accent-soft: rgb(143 192 245 / 20%);
+  --ui-accent-ink: #C9E2FF;
+
+  --ui-ok: #8FE3D0;
+  --ui-warn: #F0C987;
+  --ui-err: #E89AA8;
+  --ui-warm: #F2C9B8;
+}

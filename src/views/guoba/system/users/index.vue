@@ -1211,7 +1211,9 @@
   .ur-games {
     display: grid;
     gap: 12px;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    /* 9 款游戏（米游社 6 + 鸣潮 + 终末地 + 异环）：固定 4 列会剩 1 个孤零零，
+       auto-fit 让宽屏自然排成 5 列、窄屏自动折行 */
+    grid-template-columns: repeat(auto-fit, minmax(196px, 1fr));
   }
 
   .ur-game {

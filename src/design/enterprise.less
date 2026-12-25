@@ -1,0 +1,91 @@
+/**
+ * 企业级 UI —— 语义令牌层（2026-11-27）
+ *
+ * 原则：只补 guoba-admin.less 里缺失的语义令牌，绝不重定义已有 --g-*。
+ * 已有 38 个令牌是荷花主题真源（abyss/crystal），原样保留。
+ *
+ * 新增分组：
+ *   surface  —— 表面层级（页面/卡片/浮层三级）
+ *   state    —— 状态语义（成功/警告/危险/信息，深浅各一套）
+ *   focus    —— 焦点环与交互反馈
+ *   radius   —— 圆角刻度
+ *   elevation—— 阴影刻度
+ *
+ * 导入顺序：在 guoba-admin.less 之后、mobile.less 之前。
+ */
+
+html[data-theme='light'] {
+  /* 表面层级：比 card-bg 更细的分层 */
+  --g-surface-1: #ffffff;
+  --g-surface-2: #f5f8fc;
+  --g-surface-3: #eaf1f8;
+  --g-surface-overlay: #ffffff;
+
+  /* 状态语义：克制、可访问性优先 */
+  --g-success: #2e7a58;
+  --g-success-soft: rgb(46 122 88 / 10%);
+  --g-warning: #a8813f;
+  --g-warning-soft: rgb(168 129 63 / 12%);
+  --g-danger: #c0392b;
+  --g-danger-soft: rgb(192 57 43 / 10%);
+  --g-info: #2f86c4;
+  --g-info-soft: rgb(47 134 196 / 10%);
+
+  /* 焦点与交互 */
+  --g-focus: rgb(47 134 196 / 55%);
+  --g-focus-ring: 0 0 0 3px rgb(47 134 196 / 18%);
+  --g-disabled: rgb(27 36 48 / 38%);
+
+  /* 分隔与边线 */
+  --g-divider: rgb(38 55 70 / 9%);
+  --g-divider-strong: rgb(38 55 70 / 16%);
+
+  /* 圆角刻度 */
+  --g-radius-sm: 6px;
+  --g-radius: 10px;
+  --g-radius-lg: 14px;
+  --g-radius-pill: 999px;
+
+  /* 阴影刻度 */
+  --g-elev-1: 0 1px 2px rgb(66 103 132 / 8%);
+  --g-elev-2: 0 4px 14px rgb(66 103 132 / 10%);
+  --g-elev-3: 0 12px 32px rgb(66 103 132 / 16%);
+}
+
+html[data-theme='dark'] {
+  --g-surface-1: #102a43;
+  --g-surface-2: #163349;
+  --g-surface-3: #1d3e58;
+  --g-surface-overlay: #1a3852;
+
+  --g-success: #45b97c;
+  --g-success-soft: rgb(69 185 124 / 14%);
+  --g-warning: #d3bc8d;
+  --g-warning-soft: rgb(211 188 141 / 14%);
+  --g-danger: #ff8a65;
+  --g-danger-soft: rgb(255 138 101 / 14%);
+  --g-info: #62a8ea;
+  --g-info-soft: rgb(98 168 234 / 14%);
+
+  --g-focus: rgb(98 168 234 / 70%);
+  --g-focus-ring: 0 0 0 3px rgb(98 168 234 / 22%);
+  --g-disabled: rgb(230 242 252 / 38%);
+
+  --g-divider: rgb(255 255 255 / 9%);
+  --g-divider-strong: rgb(255 255 255 / 18%);
+
+  --g-radius-sm: 6px;
+  --g-radius: 10px;
+  --g-radius-lg: 14px;
+  --g-radius-pill: 999px;
+
+  --g-elev-1: 0 1px 3px rgb(0 0 0 / 34%);
+  --g-elev-2: 0 6px 20px rgb(0 0 0 / 42%);
+  --g-elev-3: 0 16px 40px rgb(0 0 0 / 52%);
+}
+
+/* 键盘可达性：所有可交互元素统一焦点样式（不覆盖 antd 已有的复杂控件） */
+html[data-theme] :where(button, a, [role='button'], input, select, textarea):focus-visible {
+  outline: 2px solid var(--g-focus);
+  outline-offset: 2px;
+}

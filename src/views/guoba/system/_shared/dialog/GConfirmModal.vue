@@ -9,6 +9,7 @@
     :cancel-text="cancelText"
     :ok-button-props="{ danger }"
     :mask-closable="false"
+    :keyboard="!loading"
     @ok="handleOk"
     @cancel="handleCancel"
   >
@@ -75,8 +76,9 @@
 
   .gfm-content--danger {
     padding: 10px 14px;
-    background: rgb(255 87 34 / 8%);
-    border: 1px solid rgb(255 87 34 / 30%);
+    color: var(--g-red);
+    background: var(--g-danger-soft);
+    border: 1px solid var(--g-red);
     border-radius: 8px;
   }
 

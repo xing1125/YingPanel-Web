@@ -70,7 +70,7 @@
   import BackupDrawer from './components/BackupDrawer.vue';
   import SettingDrawer from './components/SettingDrawer.vue';
   import { useDesign } from '/@/hooks/web/useDesign';
-  import { getHelpIconList, getMiaoHelpCfg, saveMiaoHelpCfg } from './miao.api';
+  import { getHelpIconList, getMiaoHelpCfg, getYijingIconB64, saveMiaoHelpCfg } from './miao.api';
   import { useDrawer } from '/@/components/Drawer';
 
   export default defineComponent({
@@ -190,6 +190,33 @@
           bgB64.value = null;
           mainB64.value = null;
           iconB64List.value = await getHelpIconList();
+          // 插件自带命名图标（字符串 icon，如意识纪元 yijing-icons/*.png）不在雪碧图切片内，逐个拉取补入
+          const namedIcons = new Set<string>();
+          for (const group of helpList.value ?? []) {
+            for (const h of group?.list ?? []) {
+              const ic = h?.icon;
+              if (typeof ic === 'string' && /^[a-z0-9_-]+$/.test(ic)) {
+                namedIcons.add(ic);
+              }
+            }
+          }
+          if (namedIcons.size > 0) {
+            const pairs = await Promise.all(
+              Array.from(namedIcons).map(async (name) => {
+                try {
+                  return [name, await getYijingIconB64(name)] as const;
+                } catch (e) {
+                  return [name, null] as const;
+                }
+              }),
+            );
+            const list = iconB64List.value as any;
+            for (const [name, b64] of pairs) {
+              if (b64) {
+                list[name] = b64;
+              }
+            }
+          }
         } finally {
           loading.value = false;
           pageLoading.value = false;

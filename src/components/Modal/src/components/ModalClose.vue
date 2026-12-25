@@ -64,19 +64,19 @@
 </script>
 <style lang="less">
   @prefix-cls: ~'@{namespace}-basic-modal-close';
+  // 间距与命中区统一由 guoba-dialog.less 的 .ant-modal-close 规则管理
+  //（双图标场景下固定 margin 会让关闭图标溢出按钮框，见 2026-10-27 修复）
   .@{prefix-cls} {
     display: flex;
-    height: 95%;
     align-items: center;
+    height: 100%;
 
     > span {
-      margin-left: 48px;
-      font-size: 16px;
-    }
+      display: inline-block;
+      color: inherit;
 
-    &--can-full {
-      > span {
-        margin-left: 12px;
+      &:hover {
+        color: @primary-color;
       }
     }
 
@@ -85,15 +85,6 @@
         &:hover {
           font-weight: 700;
         }
-      }
-    }
-
-    & span:nth-child(1) {
-      display: inline-block;
-      padding: 10px;
-
-      &:hover {
-        color: @primary-color;
       }
     }
 

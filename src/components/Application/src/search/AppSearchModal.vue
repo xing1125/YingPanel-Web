@@ -97,7 +97,7 @@
   const listIcon = gm('list');
   const emptyIcon = gm('question');
 
-  const placeholder = '搜索页面…';
+  const placeholder = '搜索页面（支持别名：驾驶舱、投屏、签到…）';
 
   const [refs, setRefs] = useRefs();
 

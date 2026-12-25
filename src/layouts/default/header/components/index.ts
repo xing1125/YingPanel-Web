@@ -16,3 +16,4 @@ export const GuobaNotice = createAsyncComponent(() => import('./GuobaNotice.vue'
 export const GuobaShortcuts = createAsyncComponent(() => import('./GuobaShortcuts.vue'));
 
 export { FullScreen };
+export { default as GroupBreadcrumb } from './GroupBreadcrumb';  // h() 版，防 JSX 丢失

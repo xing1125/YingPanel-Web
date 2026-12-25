@@ -1,11 +1,24 @@
-# Fork 说明：云崽管理后台前端
+# Fork 说明：荧 · LUMI 管理后台前端（YingPanel）
 
 本仓库 fork 自 [guoba-yunzai/guoba-plugin-web](https://github.com/guoba-yunzai/guoba-plugin-web)，
-用于实现「云崽管理后台」的数据管理能力。
+已深度定制为「荧 · LUMI」自有后台（品牌名 YingPanel）。当前分支 `ying-backend` 领先上游 97+ 自研 commit。
 
 ## 上游同步策略
 
-- 远端 `upstream` 保持官方仓库，`origin` 指向自建仓库
+### 远端约定（2026-11-27 锁定）
+- `upstream` = 官方上游 `github.com/guoba-yunzai/guoba-plugin-web`（只读，用于同步）
+- `origin` = 历史沿用，仍指向官方上游（**不要向 origin push**）
+- `gitee` = `gitee.com/wangzhicheng001/guoba-pluginfork`（自有，日常 push）
+- `github` = `github.com/xing1125/guoba-plugin-web`（自有，push 需 `-c http.sslVerify=false`）
+- 当前分支 `ying-backend` 跟踪 `gitee/ying-backend`
+
+### 包管理器约定（2026-11-27 锁定）
+- **统一用 pnpm**，根目录只保留 `pnpm-lock.yaml` 为真源
+- `package-lock.json` / `yarn.lock` 已归档到 `docs/_archive/lockfiles/`
+- 注意：pnpm-lock 内 vite 锁定 5.4.11，node_modules 现装 5.4.21；全新环境按 lock 安装会得到 5.4.11
+- 构建命令见下方「构建与部署」节（pnpm 直跑会触发 verify-deps 拉全平台 esbuild，用原生 vite 命令绕过）
+
+### 本地改动以新增文件为主；修改的上游文件集中在：
 - 本地改动以新增文件为主；修改的上游文件集中在：
   - `src/views/guoba/system/account/index.vue`（原「施工中」占位页）
   - `src/views/guoba/system/uids/index.vue`（原「施工中」占位页）
@@ -242,18 +255,28 @@ node preview-server.mjs
 - 截图验收：`node build/preview/shot.mjs` → 输出 `build/preview/shots/*.png`（深浅两套）
 - 局部放大复盘：`node build/preview/probe-clip.mjs groups 180 600 1060 260 2 light`
 
-## 构建与部署
+## 构建与部署（2026-11-27 更新）
+
+**三步构建**（pnpm 直跑会触发 verify-deps-before-run 拉全平台 esbuild 卡死；postBuild 的 esno 在 Node22 报 ERR_LOADER_CHAIN_INCOMPLETE）：
 
 ```bash
-npm run build
+# 1. 挪走旧产物（前台执行，不要后台）
+mv dist dist.tmp-$(date +%s)
+# 2. 用原生 vite 构建（约 2.5 分钟）
+node node_modules/vite/bin/vite.js build
+# 3. 补 _app.config.js（postBuild 没跑成功时手动拷）
+cp ../plugins/Guoba-Plugin/server/static/_app.config.js dist/
+# 4. 校验产物必须存在且约 16M
+ls dist/_app.config.js dist/index.html && du -sh dist
+# 5. 部署（替换 Guoba-Plugin/server/static/，保留 5 份备份）
 bash deploy-to-guoba.sh
 ```
 
-`deploy-to-guoba.sh` 用「改名备份 + 重新拷贝」替代批量删除，产物替换
-`Guoba-Plugin/server/static/`，重启锅巴后生效。
+改 Controller/Service/菜单需重启 Bot；纯前端改动刷新即可。
 
-> `dist` 的 `VITE_PUBLIC_PATH` 与 `_app.config.js` 的 `VITE_GLOB_API_URL` 必须保持
-> `/guoba-plugin-mock-root`，与锅巴 `utils/paths.js` 的 `realMountPrefix` 一致（上游默认值）。
+> **路径前缀**：`.env.production` 现为 `VITE_PUBLIC_PATH=/guoba`、`VITE_GLOB_API_URL=/guoba/api`
+> （已偏离上游默认 `/guoba-plugin-mock-root`），与锅巴实际挂载路径一致。`dist` 与 `_app.config.js`
+> 必须保持这一对值，否则前端 404 或 API 404。旧文档里的 mock-root 说法作废。
 
 ## 设计约束
 

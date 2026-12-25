@@ -150,7 +150,7 @@
 
   .tip {
     font-size: 12px;
-    color: #888;
+    color: var(--g-text-mute);
   }
 
   .icon-view-wrap {

@@ -54,4 +54,16 @@
   });
 </script>
 
-<style scoped></style>
+<style scoped>
+  /* 防御：qlogo 偶发返回超原图，任何情况下都不允许头像撑破容器/表格行 */
+  .ant-avatar {
+    overflow: hidden;
+    flex: none;
+  }
+
+  .ant-avatar img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: cover;
+  }
+</style>

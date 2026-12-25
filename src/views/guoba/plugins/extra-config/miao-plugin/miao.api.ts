@@ -6,6 +6,7 @@ import { useMessage } from '/@/hooks/web/useMessage';
 export enum MiaoApi {
   help = '/plugin/miao/help',
   helpIcon = '/plugin/miao/help/icon',
+  yijingIcon = '/plugin/miao/help/yijing-icon',
   helpBackup = '/plugin/miao/help/backup',
   themeList = '/plugin/miao/help/theme/list',
   themeConfig = '/plugin/miao/help/theme/config',
@@ -50,6 +51,11 @@ export async function getHelpIconList(base64?: string) {
   img.src = base64;
   await waitOnload(img);
   return await splitIcon(img);
+}
+
+// 获取插件自带命名帮助图标（字符串 icon，如意识纪元 yijing-icons/<name>.png），返回 dataURL
+export function getYijingIconB64(name: string) {
+  return getImageBase64(`${MiaoApi.yijingIcon}?name=${encodeURIComponent(name)}`);
 }
 
 function splitIcon(img: HTMLImageElement) {

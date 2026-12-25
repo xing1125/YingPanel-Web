@@ -8,6 +8,7 @@ import { useMenuSetting } from '/@/hooks/setting/useMenuSetting';
 import { getChildrenMenus, getCurrentParentPath, getMenus, getShallowMenus } from '/@/router/menus';
 import { usePermissionStore } from '/@/store/modules/permission';
 import { useAppInject } from '/@/hooks/web/useAppInject';
+import { groupMenus } from './menuGroups';
 
 export function useSplitMenu(splitType: Ref<MenuSplitTyeEnum>) {
   // Menu array
@@ -88,7 +89,8 @@ export function useSplitMenu(splitType: Ref<MenuSplitTyeEnum>) {
   async function genMenus() {
     // normal mode
     if (unref(normalType) || unref(getIsMobile)) {
-      menusRef.value = await getMenus();
+      // 30 个一级入口 → 6 组（见 menuGroups.ts）。带子菜单的项保持原样。
+      menusRef.value = groupMenus(await getMenus());
       return;
     }
 
@@ -96,7 +98,7 @@ export function useSplitMenu(splitType: Ref<MenuSplitTyeEnum>) {
     if (unref(getSpiltTop)) {
       const shallowMenus = await getShallowMenus();
 
-      menusRef.value = shallowMenus;
+      menusRef.value = groupMenus(shallowMenus);
       return;
     }
   }

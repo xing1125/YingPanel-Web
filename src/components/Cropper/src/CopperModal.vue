@@ -1,5 +1,5 @@
 <template>
-  <BasicModal v-bind="$attrs" @register="register" :title="t('component.cropper.modalTitle')" width="800px" :canFullscreen="false" @ok="handleOk" :okText="t('component.cropper.okText')">
+  <BasicModal v-bind="$attrs" @register="register" :title="t('component.cropper.modalTitle')" width="800px" :canFullscreen="false" @ok="handleOk" :okText="t('component.cropper.okText')" :okButtonProps="{ disabled: !previewSource }">
     <div :class="prefixCls">
       <div :class="`${prefixCls}-left`">
         <div :class="`${prefixCls}-cropper`">
@@ -174,7 +174,7 @@
 
     &-cropper {
       height: 300px;
-      background: #eee;
+      background: var(--g-track);
       background-image: linear-gradient(45deg, rgb(0 0 0 / 25%) 25%, transparent 0, transparent 75%, rgb(0 0 0 / 25%) 0),
         linear-gradient(45deg, rgb(0 0 0 / 25%) 25%, transparent 0, transparent 75%, rgb(0 0 0 / 25%) 0);
       background-position: 0 0, 12px 12px;
@@ -193,7 +193,7 @@
       height: 220px;
       margin: 0 auto;
       overflow: hidden;
-      border: 1px solid @border-color-base;
+      border: 1px solid var(--g-card-border);
       border-radius: 50%;
 
       img {
@@ -206,7 +206,7 @@
       display: flex;
       padding-top: 8px;
       margin-top: 8px;
-      border-top: 1px solid @border-color-base;
+      border-top: 1px solid var(--g-card-border);
       justify-content: space-around;
       align-items: center;
     }

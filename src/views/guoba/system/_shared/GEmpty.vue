@@ -26,7 +26,7 @@
       </g>
     </svg>
     <div class="g-empty__title">{{ title }}</div>
-    <div v-if="desc" class="g-empty__desc" v-html="desc" />
+    <div v-if="desc" class="g-empty__desc">{{ desc }}</div>
     <div v-if="$slots.default" class="g-empty__action" style="margin-top: 12px">
       <slot />
     </div>

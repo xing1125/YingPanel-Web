@@ -22,6 +22,11 @@ html body .ant-modal.ant-modal .ant-modal-content {
   box-shadow: var(--g-card-shadow);
 }
 
+/* 暗色保底：防旧缓存 / 主题抽取表回潮导致弹窗白底 */
+html[data-theme='dark'] body .ant-modal.ant-modal .ant-modal-content {
+  background-color: var(--g-card-bg);
+}
+
 html body .ant-modal.ant-modal .ant-modal-header {
   display: flex;
   align-items: center;
@@ -76,10 +81,18 @@ html body .ant-modal.ant-modal .ant-modal-body:not(:has(> .scrollbar)) {
   padding: 18px 20px;
 }
 
+/* GModal 豁免：GModal 内部 .g-modal__body 自带 18/20px padding，
+   上面 (0,4,2) 的规则会压住 GModal.vue 里 (0,2,0) 的清零规则，
+   造成双层 padding；.g-modal-wrap 是 GModal 的 wrapClassName。
+   权重必须与上一条持平（同为 (0,4,2)）且排在其后才能赢下平级竞争 */
+html body .g-modal-wrap .ant-modal.ant-modal .ant-modal-body {
+  padding: 0;
+}
+
 html body .ant-modal.ant-modal .ant-modal-footer {
   padding: 12px 20px 16px;
   margin: 0;
-  background: transparent;
+  background: var(--g-card-bg-soft);
   border-top: 1px solid var(--g-card-border);
 }
 
@@ -100,12 +113,20 @@ html body .ant-modal.ant-modal .ant-modal-confirm-paragraph {
   font-size: 13px;
 }
 
+/* 弹窗内的分隔线：antd 默认 #f0f0f0 硬线，抽屉/浮层编辑器里统一收成令牌色 */
+html body .ant-modal.ant-modal .ant-divider,
+html body .ant-drawer.ant-drawer .ant-divider {
+  border-color: var(--g-card-border);
+}
+
 /* ------------------------------ 关闭按钮 ------------------------------ */
 /*
  * 这块是本轮重点：antd 的 .ant-modal-close-x 默认 56×56 居中撑开按钮，
  * 在东财/锅巴这类主题里还会被额外拉宽（实测 96×56），视觉上就是个盖住
- * 标题区的灰方块。统一收成 30×30 的图标按钮：无边框、无底色，只有 hover
- * 才浮起一层软底。
+ * 标题区的灰方块。
+ * 注意：BasicModal 的 closeIcon 是 vben 的 ModalClose（全屏 + 关闭 双图标），
+ * 宽度必须自适应内容——固定 30×30 会让第二个图标溢出按钮框，tooltip 和
+ * 命中区跟着漂到弹窗外（2026-10-27 实测复现）。
  */
 
 html body .ant-modal.ant-modal .ant-modal-close,
@@ -115,9 +136,10 @@ html body .ant-modal.ant-modal .ant-modal-close.ant-modal-close {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
+  width: auto;
+  min-width: 30px;
   height: 30px;
-  padding: 0;
+  padding: 0 6px 0 2px;
   color: var(--g-text-mute);
   background: transparent;
   border: 0;
@@ -130,11 +152,21 @@ html body .ant-modal.ant-modal .ant-modal-close.ant-modal-close {
 html body .ant-modal.ant-modal .ant-modal-close-x {
   display: flex;
   align-items: center;
-  justify-content: center;
-  width: 30px;
+  width: auto; /* antd 默认 56px 定宽会把双图标区撑到 104px，改为内容自适应 */
   height: 30px;
   font-size: 14px;
   line-height: 30px;
+}
+
+/* ModalClose（全屏+关闭双图标）：收敛 vben 老样式的乱 margin，统一 28px 命中区 */
+html body .ant-modal.ant-modal .ant-modal-close .guoba-basic-modal-close {
+  gap: 0;
+
+  > span {
+    padding: 7px;
+    margin-left: 0;
+    border-radius: 8px;
+  }
 }
 
 /* 图标本身再收到 14px，antd 默认 16px 在 30px 按钮里偏挤 */
@@ -212,7 +244,11 @@ html body .ant-modal .ant-descriptions .ant-descriptions-item-label {
   font-weight: 550;
   color: var(--g-text-mute);
   letter-spacing: 0.2px;
-  white-space: nowrap;
+  /* 弹窗表格被强制 table-layout:fixed，标签列锁死 84px；
+     若 nowrap，≥7 字的中文字段名会被截断/挤出（参差不齐）。
+     改成 normal 让长字段名在 84px 内折行，短名仍左对齐、列宽统一。 */
+  white-space: normal;
+  text-align: left;
   background: var(--g-card-bg-soft);
 }
 
@@ -262,4 +298,205 @@ html body .ant-modal pre::-webkit-scrollbar-thumb {
 html body .ant-modal pre::-webkit-scrollbar-thumb:hover {
   background: var(--g-text-mute);
   background-clip: padding-box;
+}
+
+/* ------------------------------ 选择弹窗（好友/群） ------------------------------ */
+/*
+ * 选择弹窗（SelectFriendModal / SelectGroupModal）专属：紧凑工具栏 + 紧凑表格密度。
+ * 选择器带 `html body` + 重复类名把权重顶到 (0,4,x)，才能压住暗色抽取表与 vben 默认。
+ * 昵称括注 `.select-modal-nick-sub` 从两个 .vue 迁到这里统一（非 scoped，左右两表共用）。
+ */
+
+html body .select-modal-wrap form.ant-form {
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--g-row-sep);
+}
+
+html body .select-modal-wrap form.ant-form .ant-form-item {
+  margin-bottom: 0;
+}
+
+/* 无标签筛选条：labelWidth 0 仍会渲染 label 元素占位，直接隐藏让输入框吃满列宽 */
+html body .select-modal-wrap form.ant-form .ant-form-item-label {
+  display: none;
+}
+
+/* allowClear 会把 input 包进 affix-wrapper，vben compact 下 wrapper 是 intrinsic 宽
+   （约等于 placeholder 文本宽），必须强制吃满栅格列，否则输入框只有 110px 左右 */
+html body .select-modal-wrap form.ant-form .ant-input-affix-wrapper,
+html body .select-modal-wrap form.ant-form input.ant-input {
+  width: 100%;
+}
+
+html body .select-modal-wrap form.ant-form .ant-form-item-label > label {
+  color: var(--g-text-sub);
+  font-weight: 500;
+}
+
+/* 动作列（查询/重置）：vben 默认会把两个 inline-block 按钮在窄动作列里竖排，
+   强制横向不换行、垂直居中对齐输入框 */
+html body .select-modal-wrap form.ant-form .ant-form-item:last-child {
+  display: flex;
+  align-items: center;
+}
+html body .select-modal-wrap form.ant-form .ant-form-item:last-child .ant-form-item-control-input-content {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  align-items: center;
+  gap: 8px;
+}
+
+html body .select-modal-wrap .ant-table-wrapper.ant-table-wrapper.ant-table-wrapper .ant-table-thead > tr > th.ant-table-cell {
+  height: 38px;
+  padding: 0 12px;
+  line-height: 38px;
+}
+
+html body .select-modal-wrap .ant-table-wrapper.ant-table-wrapper.ant-table-wrapper .ant-table-tbody > tr > td {
+  padding: 7px 12px;
+}
+
+/* 昵称括注统一（从两个 .vue 迁过来） */
+.select-modal-nick-sub {
+  font-size: 12px;
+  color: var(--g-text-mute);
+}
+
+/* ------------------------------ 弹窗内原生 antd 组件 ------------------------------ */
+/*
+ * Phase 2 P1：把弹窗里直接裸露的 antd 原生组件（没有走 G* 封装）也接管成后台令牌色，
+ * 否则暗色下会留下浅底/硬线/默认灰。统一用 `html body .ant-modal.ant-modal` 高权重前缀，
+ * 与上方同一套打法，压得住暗色抽取表与 vben 默认。
+ */
+
+/* 表单标签：弹窗内任意 antd 表单（SubForm / FormList / GPlugin / EasyCron 等） */
+html body .ant-modal.ant-modal .ant-form-item-label > label {
+  color: var(--g-text-sub);
+  font-weight: 500;
+}
+
+/* Tabs：墨蓝色选中态 + 品牌色指示条 + 分隔线收成令牌色 */
+html body .ant-modal.ant-modal .ant-tabs-tab {
+  color: var(--g-text-sub);
+}
+
+html body .ant-modal.ant-modal .ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: var(--g-text);
+}
+
+html body .ant-modal.ant-modal .ant-tabs-ink-bar {
+  background: var(--g-blue);
+}
+
+html body .ant-modal.ant-modal .ant-tabs-nav::before {
+  border-color: var(--g-card-border);
+}
+
+/* Alert(info)：浅蓝柔底 + 品牌色图标，正文用次级文字色 */
+html body .ant-modal.ant-modal .ant-alert.ant-alert-info {
+  background: var(--g-blue-soft, rgb(98 168 234 / 12%));
+  border-color: var(--g-card-border);
+}
+
+html body .ant-modal.ant-modal .ant-alert.ant-alert-info .ant-alert-icon {
+  color: var(--g-blue);
+}
+
+html body .ant-modal.ant-modal .ant-alert.ant-alert-info .ant-alert-message {
+  color: var(--g-text);
+}
+
+html body .ant-modal.ant-modal .ant-alert.ant-alert-info .ant-alert-description {
+  color: var(--g-text-sub);
+}
+
+/* Tree：透明底 + 悬停实色 + 选中行用表格选中令牌，标题用次级文字色 */
+html body .ant-modal.ant-modal .ant-tree {
+  background: transparent;
+  color: var(--g-text-sub);
+}
+
+html body .ant-modal.ant-modal .ant-tree .ant-tree-node-content-wrapper {
+  color: var(--g-text-sub);
+}
+
+html body .ant-modal.ant-modal .ant-tree .ant-tree-node-content-wrapper:hover {
+  background: var(--g-hover);
+}
+
+html body .ant-modal.ant-modal .ant-tree .ant-tree-node-selected > .ant-tree-node-content-wrapper {
+  background: var(--g-row-selected);
+}
+
+html body .ant-modal.ant-modal .ant-tree.ant-tree-directory .ant-tree-treenode-selected::before {
+  background: var(--g-row-selected);
+}
+
+/* Avatar：默认灰底头像 → 后台 chip 底 */
+html body .ant-modal.ant-modal .ant-avatar {
+  background: var(--g-chip-bg);
+  color: var(--g-text-sub);
+}
+
+/* Radio / Checkbox：描边与选中态走字段令牌，文字用次级色 */
+html body .ant-modal.ant-modal .ant-radio-wrapper,
+html body .ant-modal.ant-modal .ant-checkbox-wrapper {
+  color: var(--g-text-sub);
+}
+
+html body .ant-modal.ant-modal .ant-radio-inner {
+  background: var(--g-field-bg);
+  border-color: var(--g-field-border);
+}
+
+html body .ant-modal.ant-modal .ant-radio-checked .ant-radio-inner {
+  border-color: var(--g-blue);
+}
+
+html body .ant-modal.ant-modal .ant-radio-inner::after {
+  background: var(--g-blue);
+}
+
+html body .ant-modal.ant-modal .ant-checkbox-inner {
+  background: var(--g-field-bg);
+  border-color: var(--g-field-border);
+}
+
+html body .ant-modal.ant-modal .ant-checkbox-checked .ant-checkbox-inner {
+  background: var(--g-blue);
+  border-color: var(--g-blue);
+}
+
+html body .ant-modal.ant-modal .ant-checkbox-checked .ant-checkbox-inner::after {
+  border-color: #fff;
+}
+
+/* 输入组前后缀：柔底 + 静默文字，描边与字段一致 */
+html body .ant-modal.ant-modal .ant-input-group-addon {
+  background: var(--g-card-bg-soft);
+  border-color: var(--g-field-border);
+  color: var(--g-text-mute);
+}
+
+/* 上传预览弹窗的自定义文件表：表头用表格令牌色，单元格分隔线收成行分隔令牌 */
+html body .ant-modal.ant-modal .file-table thead {
+  background-color: var(--g-thead-bg);
+}
+
+html body .ant-modal.ant-modal .file-table th,
+html body .ant-modal.ant-modal .file-table td {
+  border: 1px solid var(--g-row-sep);
+  color: var(--g-text-sub);
+}
+
+/* 加载指示：圆点用品牌蓝，文案用次级文字色（非弹窗场景见 guoba-admin.less） */
+html body .ant-modal.ant-modal .ant-spin-dot-item {
+  background-color: var(--g-blue);
+}
+
+html body .ant-modal.ant-modal .ant-spin-text {
+  color: var(--g-text-sub);
 }

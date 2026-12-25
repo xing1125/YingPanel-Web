@@ -229,6 +229,8 @@ export interface BotRuntime {  available: boolean;
   osUptime: number;
   /** 全机 CPU 占用，两次采样差值；首次请求为 null */
   cpuUsage: number | null;
+  /** true = CPU 还没采到第二个样本（进程刚起），前端显示「采样中」而不是空值 */
+  sampling?: boolean;
   memory: {
     total: number;
     used: number;
@@ -242,7 +244,7 @@ export interface BotRuntime {  available: boolean;
   };
   /** 磁盘；statfs 不可用时为 null，前端显 N/A */
   disk?: { total: number; free: number; used: number; usagePct: number } | null;
-  /** AI 引擎用量；YingAI 未装或当日无调用为 null */
+  /** 荧（lumi）当日模型用量；插件未装或当日无调用为 null */
   ai?: {
     day: string | null;
     /** _day 是否为今天；false 时各计数字段已归零 */
@@ -252,6 +254,14 @@ export interface BotRuntime {  available: boolean;
     completion: number;
     total: number;
     byModel: { model: string; calls: number; total: number }[];
+    /** byModel 只有一行「荧（汇总）」时为 true，说明旧记录没有 model 分桶 */
+    byModelMerged?: boolean;
+    /** 近 7 天按模型累计（趋势用），无分桶数据时为空数组 */
+    modelTrend?: { model: string; calls: number; total: number }[];
+    /** 端点维度调用数（primary 为主端点，其余为回退） */
+    tags?: { tag: string; calls: number }[];
+    /** 回退调用次数（tag !== 'primary'） */
+    fallback?: number;
     rateLimit: { hits: number; lastAt: number };
   } | null;
   /** 日志体积；文件不存在时为 null */
@@ -325,12 +335,12 @@ export const statsApi = {
     });
   },
   getAISwitches(gids: string[]) {
-    return defHttp.get<{ ying: Record<string, boolean>; gm: Record<string, boolean> }>({
+    return defHttp.get<{ gm: Record<string, boolean> }>({
       url: '/admin/groups/ai',
       params: { gids: gids.join(',') },
     });
   },
-  setAISwitch(scope: 'ying' | 'gm', gids: string[], off: boolean) {
+  setAISwitch(scope: 'gm', gids: string[], off: boolean) {
     return defHttp.post<{ scope: string; off: boolean; changed: number }>({
       url: '/admin/groups/ai',
       data: { scope, gids, off },

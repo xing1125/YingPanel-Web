@@ -1,3 +1,7 @@
+// --ui-* 令牌全局桥接：让 /home 的 119 处 var(--ui-*) 不再 undefined，
+// 并补齐 --ui-line-strong。值复制自 lumi/tokens.css（lumi 页像素零变化）。
+@import './ui-bridge.css';
+
 @import 'transition/index.less';
 @import 'var/index.less';
 @import 'public.less';
@@ -5,10 +9,13 @@
 @import './theme.less';
 @import './fonts.less';
 @import './guoba-admin.less';
+@import './enterprise.less';
+@import './enterprise-shell.less';
 @import './guoba-modules.less';
 @import './guoba-controls.less';
 @import './guoba-table.less';
 @import './guoba-dialog.less';
+@import './guoba-drawer.less';
 @import './theme-switch.less';
 // 移动端适配层必须最后导入：同权重下靠顺序压住上面的桌面规则
 @import './mobile.less';

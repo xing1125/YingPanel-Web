@@ -7,7 +7,8 @@ export interface GameMeta {
   name: string;
   en: string;
   char: string;
-  source: 'mihoyo' | 'waves';
+  /** mihoyo=米游社体系；waves/end/nte/ark 各走自家令牌（库街区 / 森空岛 / 塔吉多） */
+  source: 'mihoyo' | 'waves' | 'end' | 'nte' | 'ark';
   from: string;
   to: string;
   fg: string;
@@ -40,9 +41,9 @@ export interface GameUid {
 
 export interface GameAccount {
   id: string;
-  /** 米游社账号为数字 ltuid；鸣潮为 null */
+  /** 米游社账号为数字 ltuid；鸣潮 / 终末地 / 异环为 null */
   ltuid: number | null;
-  /** 仅鸣潮：绑定 QQ */
+  /** 仅非米游社游戏：绑定的 QQ */
   qq?: string;
   bindIds: string[];
   bindNames: string[];
@@ -89,7 +90,7 @@ export interface StokenReport {
 /* ------------------------------ 接口 ------------------------------ */
 
 export const gameApi = {
-  /** 7 游戏绑定概览（用户统计页网格 + 账号页侧栏计数） */
+  /** 9 游戏绑定概览（用户统计页网格 + 账号页侧栏计数） */
   overview(force = false) {
     return defHttp.get<GameOverview>({
       url: '/admin/games/overview',

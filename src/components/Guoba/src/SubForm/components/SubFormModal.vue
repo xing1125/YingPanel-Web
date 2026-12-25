@@ -30,9 +30,6 @@
           let componentProps = typeof item.componentProps === 'function' ? item.componentProps() : item.componentProps;
           item.componentProps = {
             ...componentProps,
-            onChange: (models) => {
-              onSubmit();
-            },
           };
         }
         return item;
@@ -55,7 +52,7 @@
   const formModalProps = computed(() => {
     return {
       title: '子表单',
-      width: 800,
+      width: 640,
       minHeight: 100,
       destroyOnClose: true,
       ...props.modalProps,

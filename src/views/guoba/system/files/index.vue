@@ -79,15 +79,14 @@
                 </template>
               </div>
               <div class="ws-main__tools">
-                <Input
-                  v-model:value="keyword"
-                  size="small"
-                  allow-clear
+                <GInput
+                  v-model="keyword"
+                  size="sm"
                   placeholder="搜索当前目录…"
                   class="ws-search"
                 >
                   <template #prefix><SearchOutlined /></template>
-                </Input>
+                </GInput>
               </div>
             </div>
             <div class="ws-table-wrap">
@@ -189,7 +188,7 @@
       >
         <div class="ws-name-row">
           <span class="ws-name-row__hint">{{ nameModal.hint }}</span>
-          <Input v-model:value="nameModal.name" placeholder="输入名称" @pressEnter="submitName" />
+          <GInput v-model="nameModal.name" placeholder="输入名称" @press-enter="submitName" />
         </div>
       </Modal>
 
@@ -204,6 +203,19 @@
         ok-text="移入回收站"
         @ok="doRemove"
         @cancel="removeModal.visible = false"
+      />
+
+      <!-- 通用二次确认（丢弃修改 / 清空回收站等） -->
+      <GConfirmModal
+        :visible="askModal.visible"
+        :title="askModal.title"
+        :content="askModal.content"
+        :hint="askModal.hint"
+        :danger="askModal.danger"
+        :loading="askModal.loading"
+        :ok-text="askModal.okText"
+        @ok="doAsk"
+        @cancel="askModal.visible = false"
       />
 
       <!-- ============================ 备份列表 ============================ -->
@@ -259,7 +271,8 @@
 
 <script setup lang="ts">
   import { computed, onBeforeUnmount, onMounted, reactive, ref, unref } from 'vue';
-  import { Button, Dropdown, Input, Menu, Modal, Table, Tree, message } from 'ant-design-vue';
+  import { Button, Dropdown, Menu, Modal, Table, Tree, message } from 'ant-design-vue';
+  import GInput from '../_shared/form/GInput.vue';
   import {
     ArrowLeftOutlined,
     ClearOutlined,
@@ -524,13 +537,9 @@
     selectedKeys.value = [key];
     if (viewMode.value === 'edit') {
       if (dirty.value) {
-        Modal.confirm({
-          title: '当前文件有未保存修改',
-          content: '切换后将丢弃这些修改，是否继续？',
-          onOk: () => {
-            opened.value = null;
-            viewMode.value = 'list';
-          },
+        ask('当前文件有未保存修改', '切换后将丢弃这些修改，是否继续？', () => {
+          opened.value = null;
+          viewMode.value = 'list';
         });
         return;
       }
@@ -568,11 +577,7 @@
     try {
       const res = await workspaceApi.read(root.value, path);
       if (opened.value && dirty.value && opened.value.path !== path) {
-        Modal.confirm({
-          title: '当前文件有未保存修改',
-          content: '切换后将丢弃这些修改，是否继续？',
-          onOk: () => applyOpened(res),
-        });
+        ask('当前文件有未保存修改', '切换后将丢弃这些修改，是否继续？', () => applyOpened(res));
         return;
       }
       applyOpened(res);
@@ -591,13 +596,9 @@
 
   function backToList() {
     if (dirty.value) {
-      Modal.confirm({
-        title: '当前文件有未保存修改',
-        content: '返回后将丢弃这些修改，是否继续？',
-        onOk: () => {
-          opened.value = null;
-          viewMode.value = 'list';
-        },
+      ask('当前文件有未保存修改', '返回后将丢弃这些修改，是否继续？', () => {
+        opened.value = null;
+        viewMode.value = 'list';
       });
       return;
     }
@@ -699,6 +700,28 @@
 
   const removeModal = reactive({ visible: false, loading: false, path: '' });
 
+  /** 通用二次确认：替代散落的 Modal.confirm，统一走 GConfirmModal */
+  const askModal = reactive({
+    visible: false, loading: false, title: '', content: '', hint: '',
+    danger: false, okText: '确认', action: null as null | (() => void | Promise<void>),
+  });
+  function ask(title: string, content: string, action: () => void | Promise<void>, opts: { danger?: boolean; okText?: string; hint?: string } = {}) {
+    askModal.title = title;
+    askModal.content = content;
+    askModal.hint = opts.hint || '';
+    askModal.danger = !!opts.danger;
+    askModal.okText = opts.okText || '确认';
+    askModal.action = action;
+    askModal.visible = true;
+  }
+  async function doAsk() {
+    const fn = askModal.action;
+    if (!fn) return;
+    askModal.loading = true;
+    try { await fn(); askModal.visible = false; }
+    finally { askModal.loading = false; }
+  }
+
   function askRemove(record: WsItem | null) {
     const p = record ? record.path : opened.value?.path || '';
     if (!p) return;
@@ -777,31 +800,19 @@
   }
 
   function askTrashRemove(t: WsTrashItem) {
-    Modal.confirm({
-      title: '彻底删除该条目？',
-      content: t.name,
-      okText: '彻底删除',
-      okType: 'danger',
-      onOk: async () => {
-        await workspaceApi.trashRemove(t.name);
-        message.success('已彻底删除');
-        await loadTrash();
-      },
-    });
+    ask('彻底删除该条目？', t.name, async () => {
+      await workspaceApi.trashRemove(t.name);
+      message.success('已彻底删除');
+      await loadTrash();
+    }, { danger: true, okText: '彻底删除', hint: '彻底删除后不可找回' });
   }
 
   function askTrashClear() {
-    Modal.confirm({
-      title: '清空回收站？',
-      content: `共 ${trashModal.list.length} 项，彻底删除后不可找回`,
-      okText: '全部删除',
-      okType: 'danger',
-      onOk: async () => {
-        const res = await workspaceApi.trashClear();
-        message.success(`已清空 ${res?.cleared ?? 0} 项`);
-        await loadTrash();
-      },
-    });
+    ask('清空回收站？', `共 ${trashModal.list.length} 项，彻底删除后不可找回`, async () => {
+      const res = await workspaceApi.trashClear();
+      message.success(`已清空 ${res?.cleared ?? 0} 项`);
+      await loadTrash();
+    }, { danger: true, okText: '全部删除' });
   }
 
   /* ----------------------------- 快捷键 / 生命周期 ----------------------------- */

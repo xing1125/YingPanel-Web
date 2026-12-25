@@ -64,13 +64,38 @@ export function useSelectModal(getList, props) {
 
   async function onSelectChange(selectedRowKeys: (string | number)[], selectRow) {
     checkedKeys.value = selectedRowKeys;
+    // P1-4：超出最大选择数量时截断到前 N 个并提示
+    if (props.maxSelectCount && unref(checkedKeys).length > props.maxSelectCount) {
+      checkedKeys.value = unref(checkedKeys).slice(0, props.maxSelectCount);
+      $message.createMessage.warning(`最多只能选择${props.maxSelectCount}条`);
+    }
     //判断全选的问题checkedKeys和selectRows必须一致
     if (props.showSelected && unref(checkedKeys).length !== unref(selectRow).length) {
-      let { records } = await getList({
-        code: unref(checkedKeys).join(','),
-        pageSize: unref(checkedKeys).length,
-      });
-      selectRows.value = records;
+      // P1-5：先本地合并跨页已选，避免 code 批量查询失败时把 selectRows 清空
+      const currentIds = new Set(selectRow.map((r) => r[props.rowKey]));
+      // missing = 已勾选但不在当前页的 key（即其它页已选）
+      const missing = unref(checkedKeys).filter((k) => !currentIds.has(k));
+      // 保留这些跨页已选记录
+      const kept = selectRows.value.filter((r) => missing.includes(r[props.rowKey]));
+      // 仅当 missing 中存在 selectRows 里完全没有记录的未知 key 时，才走兜底查询
+      const unknown = missing.filter((k) => !selectRows.value.some((r) => r[props.rowKey] === k));
+      selectRows.value = [...selectRow, ...kept];
+      if (unknown.length) {
+        try {
+          let { records } = await getList({
+            code: unknown.join(','),
+            pageSize: unknown.length,
+          });
+          const mergedIds = new Set(selectRows.value.map((r) => r[props.rowKey]));
+          selectRows.value = [
+            ...selectRows.value,
+            ...records.filter((r) => !mergedIds.has(r[props.rowKey])),
+          ];
+        } catch (e) {
+          // 查询失败：保留已本地合并的 selectRows，不清空（仅打印，不阻断交互）
+          console.error('[useSelectModal] 批量回查已选项失败，保留本地合并结果', e);
+        }
+      }
     } else {
       selectRows.value = selectRow;
     }
@@ -153,8 +178,15 @@ export function useSelectModal(getList, props) {
 
   //删除已选择的信息
   function handleDeleteSelected(record) {
-    checkedKeys.value = checkedKeys.value.splice(checkedKeys.value.indexOf(record['id']), 1);
-    selectRows.value = selectRows.value.filter((item) => item['id'] !== record['id']);
+    // 注意：splice 返回的是「被删除元素」组成的数组，直接赋值会把 checkedKeys
+    // 清成只剩被删的那一条（等于反向删除）。这里复制后原位删除。
+    const keys = [...unref(checkedKeys)];
+    const idx = keys.indexOf(record[props.rowKey]);
+    if (idx !== -1) {
+      keys.splice(idx, 1);
+    }
+    checkedKeys.value = keys;
+    selectRows.value = selectRows.value.filter((item) => item[props.rowKey] !== record[props.rowKey]);
   }
 
   //清空选择项

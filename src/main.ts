@@ -7,6 +7,7 @@ import 'virtual:svg-icons-register';
 import App from './App.vue';
 import { createApp } from 'vue';
 import { initAppConfigStore } from '/@/logics/initAppConfig';
+  import { setupErrorGuard } from '/@/logics/errorGuard';
 import { setupErrorHandle } from '/@/logics/error-handle';
 import { router, setupRouter } from '/@/router';
 import { setupRouterGuard } from '/@/router/guard';
@@ -18,6 +19,8 @@ import { registerGuoba } from '/@/components/Guoba/register';
 import { gm } from '/@/design/gmIcons';
 
 async function bootstrap() {
+  // 先装全局错误兜底：之后任何未捕获错误都不会只剩白屏
+  setupErrorGuard();
   const app = createApp(App);
 
   // 自绘 duotone 图标名拼装器：模板里写 $gm('plus')，任何组件（setup / options 两种写法）都能用

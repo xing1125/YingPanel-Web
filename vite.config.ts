@@ -82,9 +82,13 @@ export default ({ command, mode }: ConfigEnv): UserConfig => {
       },
       rollupOptions: {
         output: {
-          entryFileNames: `assets/[name].js`,
-          chunkFileNames: `assets/[name].js`,
-          assetFileNames: `assets/[name].[ext]`,
+          // 文件名带内容哈希：内容一变文件名就变，浏览器会重新拉取，
+          // 解决「部署完用户看到的还是旧 JS，必须手动 Ctrl+Shift+R」的问题。
+          // 前提：部署流程是「整个 static 目录移走备份 → 拷入新 dist」，
+          // 所以旧的哈希文件不会在 static 里堆积（都跟着备份走了）。
+          entryFileNames: `assets/[name].[hash:8].js`,
+          chunkFileNames: `assets/[name].[hash:8].js`,
+          assetFileNames: `assets/[name].[hash:8].[ext]`,
         },
       },
       // Turning off brotliSize display can slightly reduce packaging time

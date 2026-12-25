@@ -1,7 +1,11 @@
 <template>
   <BasicModal v-bind="getListModalProps" @register="registerListModal">
-    <a-spin :spinning="loading" style="padding: 10px">
-      <a-empty v-if="modelList.length === 0" description="暂无数据，请点击下方的“新增”按钮添加" />
+    <a-spin :spinning="loading" class="flm-spin">
+      <GEmpty
+        v-if="modelList.length === 0"
+        title="暂无数据"
+        desc="请点击下方的“新增”按钮添加"
+      />
 
       <template v-for="(models, idx) of modelList">
         <SettingCard :models="models" allowRemove @click="onEdit(models, idx)" @remove="onRemove(models, idx)" />
@@ -10,7 +14,7 @@
     <template #footer>
       <a-row type="flex" justify="space-between">
         <a-col>
-          <a-button type="primary" :pre-icon="$gm('plus')" :loading="loading" @click="onAdd">新增</a-button>
+          <a-button :pre-icon="$gm('plus')" :loading="loading" @click="onAdd">新增</a-button>
         </a-col>
         <a-col>
           <a-button :loading="loading" @click="onCancel">关闭</a-button>
@@ -27,6 +31,7 @@
   import { BasicModal, useModalInner, useModal } from '/@/components/Modal';
   import SettingCard from './SettingCard.vue';
   import SubFormModal from './SubFormModal.vue';
+  import GEmpty from '/@/views/guoba/system/_shared/GEmpty.vue';
 
   const props = defineProps({
     loading: {
@@ -109,4 +114,8 @@
   }
 </script>
 
-<style scoped lang="scss"></style>
+<style scoped lang="scss">
+  .flm-spin {
+    padding: 2px 2px 10px;
+  }
+</style>

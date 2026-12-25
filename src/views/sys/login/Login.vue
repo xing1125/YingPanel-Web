@@ -14,17 +14,28 @@
       <section class="db-login__brand">
         <div class="db-login__lockup">
           <span class="db-login__mark">
-            <img :src="logoUrl" alt="荧后台" />
+            <svg viewBox="0 0 52 52" role="img" aria-label="荧 · LUMI">
+              <defs>
+                <linearGradient id="lgIce" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#C9E2FF" />
+                  <stop offset="1" stop-color="#5A9BE0" />
+                </linearGradient>
+              </defs>
+              <circle cx="26" cy="26" r="24" fill="rgba(143,192,245,.10)" stroke="url(#lgIce)" stroke-width="1.5" />
+              <circle cx="26" cy="26" r="19" fill="none" stroke="rgba(143,192,245,.35)" stroke-width="1" stroke-dasharray="3 4" />
+              <path d="M 24 13 Q 25.8 22.2 35 24 Q 25.8 25.8 24 35 Q 22.2 25.8 13 24 Q 22.2 22.2 24 13 Z" fill="url(#lgIce)" />
+      <path d="M 35 31 Q 35.9 35.1 40 36 Q 35.9 36.9 35 41 Q 34.1 36.9 30 36 Q 34.1 35.1 35 31 Z" fill="rgba(201,226,255,.85)" />
+            </svg>
           </span>
           <span class="db-login__wordmark">
-            <strong class="db-login__name">荧后台</strong>
-            <em class="db-login__en">YINGPANEL · YUNZAI ADMIN CONSOLE</em>
+            <strong class="db-login__name">荧 · LUMI</strong>
+            <em class="db-login__en">LUMI · YUNZAI ADMIN CONSOLE</em>
           </span>
         </div>
 
         <!-- 插画：白底已抠成 alpha，整身站在天空底料上 -->
         <figure class="db-login__art">
-          <img :src="artUrl" alt="荧 · 水手服插画" />
+          <img :src="artUrl" alt="荧" />
         </figure>
 
         <div class="db-login__foot">
@@ -37,7 +48,7 @@
       <section class="db-login__panel">
         <div class="db-login__card">
           <header class="db-login__cardhead">
-            <div class="db-login__cardtitle">登录荧后台</div>
+            <div class="db-login__cardtitle">登录 · 荧</div>
             <div class="db-login__cardsub">仅限机器人主人身份登录</div>
           </header>
 
@@ -66,7 +77,7 @@
   import QrCodeForm from './QrCodeForm.vue';
   import { useGlobSetting } from '/@/hooks/setting';
   import logoUrl from '/@/assets/images/logo.png';
-  import artUrl from '/@/assets/images/ying-art.webp';
+  import artUrl from '/@/assets/images/ying-art.png';
 
   defineProps({
     sessionTimeout: {
@@ -80,8 +91,8 @@
   const version = computed(() => {
     const conf = (window as any)['__GUOBA_CONF__'] || {};
     const bot = (window as any)['__YUNZAI_BOT_CONF__'] || {};
-    if (conf.VERSION && bot.VERSION) return `荧后台 v${conf.VERSION} · 云崽 v${bot.VERSION}`;
-    if (conf.VERSION) return `荧后台 v${conf.VERSION}`;
+    if (conf.VERSION && bot.VERSION) return `荧 · LUMI v${conf.VERSION} · 云崽 v${bot.VERSION}`;
+    if (conf.VERSION) return `荧 · LUMI v${conf.VERSION}`;
     return '';
   });
 
@@ -94,9 +105,9 @@
   @prefix-cls: ~'db-login';
 
   /* 品牌色（取自参考图：水手服天蓝 / 金发暖金） */
-  @sky-500: #4f8fd8;
-  @sky-300: #8ec7f3;
-  @gold-500: #e2ab4a;
+  @sky-500: #8fc0f5;
+  @sky-300: #c9e2ff;
+  @gold-500: #f2c9b8;
 
   .@{prefix-cls} {
     position: relative;
@@ -123,9 +134,9 @@
 
   html[data-theme='dark'] .@{prefix-cls}__sky {
     background:
-      radial-gradient(760px 520px at 6% 2%, rgb(30 88 146 / 62%), transparent 68%),
-      radial-gradient(620px 460px at 94% 18%, rgb(120 92 40 / 34%), transparent 70%),
-      radial-gradient(680px 520px at 66% 98%, rgb(24 68 118 / 52%), transparent 72%);
+      radial-gradient(760px 520px at 6% 2%, rgb(64 100 178 / 42%), transparent 68%),
+      radial-gradient(620px 460px at 94% 18%, rgb(150 108 84 / 22%), transparent 70%),
+      radial-gradient(680px 520px at 66% 98%, rgb(34 52 100 / 55%), transparent 72%);
   }
 
   .@{prefix-cls}__bubble {
@@ -209,7 +220,7 @@
     /* 同时受视口高约束：矮屏上别把版本行顶出屏幕 */
     width: clamp(200px, min(24vw, 40vh), 320px);
     margin: 0;
-    aspect-ratio: 520 / 927;
+    aspect-ratio: 718 / 1524;
     pointer-events: none;
   }
 
@@ -222,7 +233,7 @@
 
   /* 深色下白衬衫会有点刺眼，压一点亮度即可（没有白底了，不需要压很狠） */
   html[data-theme='dark'] .@{prefix-cls}__art img {
-    filter: brightness(0.82) saturate(1.04);
+    filter: brightness(0.9) saturate(1.02);
   }
 
   .@{prefix-cls}__lockup {

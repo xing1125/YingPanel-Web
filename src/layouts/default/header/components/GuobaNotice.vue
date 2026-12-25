@@ -36,6 +36,7 @@
 </template>
 
 <script setup lang="ts">
+  import { fmtDateTime } from '/@/utils/localTime';
   import { onBeforeUnmount, onMounted, ref } from 'vue';
   import { Badge, Popover } from 'ant-design-vue';
   import { useRouter } from 'vue-router';
@@ -75,11 +76,10 @@
   }
 
   function shortTime(t?: string) {
-    if (!t) return '';
-    const s = String(t).replace('T', ' ');
-    // 同一天只显示时分
-    const today = new Date().toISOString().slice(0, 10);
-    return s.slice(0, 10) === today ? s.slice(11, 16) : s.slice(5, 16);
+    const local = fmtDateTime(t); // YYYY-MM-DD HH:mm（本地时区，不再是 UTC 直接裁剪）
+    if (!local) return '';
+    const today = fmtDateTime(new Date().toISOString()).slice(0, 10);
+    return local.slice(0, 10) === today ? local.slice(11, 16) : local.slice(5, 16);
   }
 
   onMounted(() => {

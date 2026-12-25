@@ -79,9 +79,13 @@
               <div class="sk-cell">
                 <span class="sk-cell__name">
                   {{ record.name }}
+                  <Tag v-if="record.action === 'restart'" color="red" class="sk-tag">重启</Tag>
+                  <Tag v-if="record.action === 'webhook'" color="geekblue" class="sk-tag">Webhook</Tag>
+                  <Tag v-if="record.action === 'script'" color="orange" class="sk-tag">脚本</Tag>
+                  <Tag v-if="record.action === 'service'" color="purple" class="sk-tag">服务</Tag>
                   <Tag v-if="!record.enabled" color="default" class="sk-tag-off">已停用</Tag>
                 </span>
-                <span class="sk-cell__sub">{{ record.cronDesc || '表达式有问题' }}</span>
+                <span class="sk-cell__sub">{{ record.action === 'restart' ? '重启 Bot 动作' : (record.cronDesc || '表达式有问题') }}</span>
               </div>
             </template>
             <!-- 计划 -->
@@ -98,7 +102,13 @@
             </template>
             <!-- 目标 -->
             <template v-else-if="column.key === 'target'">
-              <div class="sk-cell">
+              <div v-if="record.action !== 'cmd'" class="sk-cell">
+                <span class="sk-cell__name">全局 · 不涉及</span>
+                <span class="sk-cell__sub">
+                  {{ record.action === 'restart' ? '重启动作无需目标' : '该动作不依赖群 / 好友' }}
+                </span>
+              </div>
+              <div v-else class="sk-cell">
                 <span class="sk-cell__name">
                   <Tag :color="record.kind === 'group' ? 'blue' : 'purple'" class="sk-tag">
                     {{ record.kind === 'group' ? '群' : '私聊' }}
@@ -108,9 +118,9 @@
                 <span class="sk-cell__sub">{{ record.target_id }}</span>
               </div>
             </template>
-            <!-- 指令 -->
+            <!-- 指令 / 动作摘要 -->
             <template v-else-if="column.key === 'cmd'">
-              <span class="sk-cmd" :title="record.cmd">{{ record.cmd }}</span>
+              <span class="sk-cmd" :title="cmdSummary(record)">{{ cmdSummary(record) }}</span>
             </template>
             <!-- 最近执行 -->
             <template v-else-if="column.key === 'last'">
@@ -159,6 +169,19 @@
         </div>
 
         <div class="sk-field">
+          <label class="sk-field__label">动作类型</label>
+          <GSegmented
+            v-model="editor.action"
+            :options="actionOptions.map((a) => ({ value: a.value, label: a.label }))"
+            size="sm"
+            label="动作类型"
+          />
+          <div class="sk-field__hint">
+            {{ (actionOptions.find((a) => a.value === editor.action) || actionOptions[0]).hint }}
+          </div>
+        </div>
+
+        <div class="sk-field">
           <label class="sk-field__label">触发计划（cron · 分 时 日 月 周）</label>
           <div class="sk-cron">
             <GInput v-model="editor.cron" size="md" width="200px" placeholder="0 8 * * *" class="sk-cron__input" />
@@ -180,48 +203,128 @@
           </div>
         </div>
 
-        <div class="sk-field">
-          <label class="sk-field__label">执行目标</label>
-          <GSegmented
-            v-model="editor.kind"
-            :options="[
-              { value: 'group', label: '群聊' },
-              { value: 'private', label: '私聊' },
-            ]"
-            size="sm"
-            label="执行目标类型"
-          />
-          <div class="sk-target">
-            <GSelect
-              v-if="editor.kind === 'group'"
-              :model-value="editor.targetId"
-              :options="groupOptions"
-              size="md"
-              width="100%"
-              searchable
-              placeholder="选择群"
-              :clearable="false"
-              @change="(v: any) => pickGroup(v)"
+        <template v-if="editor.action === 'cmd'">
+          <div class="sk-field">
+            <label class="sk-field__label">执行目标</label>
+            <GSegmented
+              v-model="editor.kind"
+              :options="[
+                { value: 'group', label: '群聊' },
+                { value: 'private', label: '私聊' },
+              ]"
+              size="sm"
+              label="执行目标类型"
             />
-            <GInput
-              v-else
-              v-model="editor.targetId"
+            <div class="sk-target">
+              <GSelect
+                v-if="editor.kind === 'group'"
+                :model-value="editor.targetId"
+                :options="groupOptions"
+                size="md"
+                width="100%"
+                searchable
+                placeholder="选择群"
+                :clearable="false"
+                @change="(v: any) => pickGroup(v)"
+              />
+              <GInput
+                v-else
+                v-model="editor.targetId"
+                size="md"
+                width="100%"
+                placeholder="好友 QQ 号"
+              />
+            </div>
+            <div v-if="editor.targetName" class="sk-field__hint">{{ editor.targetName }}</div>
+          </div>
+
+          <div class="sk-field">
+            <label class="sk-field__label">要执行的指令</label>
+            <GInput v-model="editor.cmd" size="md" width="100%" placeholder="#签到" :maxlength="500" />
+            <div class="sk-field__hint">和你在聊天里发一样的写法，以 # 开头；危险指令（重启 / 更新类）也能排期，但请想清楚再填</div>
+          </div>
+        </template>
+
+        <template v-else-if="editor.action === 'webhook'">
+          <div class="sk-field">
+            <label class="sk-field__label">请求地址（URL）</label>
+            <GInput v-model="editor.payload.url" size="md" width="100%" placeholder="https://example.com/hook" />
+            <div class="sk-field__hint">以 http(s):// 开头；到点后 Bot 会以指定方法请求该地址</div>
+          </div>
+          <div class="sk-field">
+            <label class="sk-field__label">请求方法</label>
+            <GSelect
+              v-model="editor.payload.httpMethod"
+              :options="[
+                { value: 'POST', label: 'POST' },
+                { value: 'GET', label: 'GET' },
+                { value: 'PUT', label: 'PUT' },
+                { value: 'PATCH', label: 'PATCH' },
+                { value: 'DELETE', label: 'DELETE' },
+              ]"
               size="md"
-              width="100%"
-              placeholder="好友 QQ 号"
+              width="160px"
             />
           </div>
-          <div v-if="editor.targetName" class="sk-field__hint">{{ editor.targetName }}</div>
-        </div>
+          <div class="sk-field">
+            <label class="sk-field__label">请求头 Headers（可选，JSON）</label>
+            <GInput v-model="editor.payload.headers" size="md" width="100%" placeholder='{"Authorization":"Bearer xxx"}' />
+          </div>
+          <div class="sk-field">
+            <label class="sk-field__label">请求体 Body（可选，原样发送）</label>
+            <GInput v-model="editor.payload.body" size="md" width="100%" placeholder="可放 JSON 或任意文本" />
+          </div>
+        </template>
 
-        <div class="sk-field">
-          <label class="sk-field__label">要执行的指令</label>
-          <GInput v-model="editor.cmd" size="md" width="100%" placeholder="#签到" :maxlength="500" />
-          <div class="sk-field__hint">和你在聊天里发一样的写法，以 # 开头；危险指令（重启 / 更新类）也能排期，但请想清楚再填</div>
+        <template v-else-if="editor.action === 'script'">
+          <div v-if="!data.scriptEnabled" class="sk-restart-note">
+            <Icon :icon="$gm('warning')" :size="14" />
+            <span>脚本动作当前未启用：需在服务端 config/application.yaml 设 <code>cron.allowScript: true</code> 或环境变量 <code>GCB_CRON_ALLOW_SCRIPT=1</code> 并重启 Bot 后才能保存与执行。</span>
+          </div>
+          <div class="sk-field">
+            <label class="sk-field__label">命令（可执行文件）</label>
+            <GInput v-model="editor.payload.command" size="md" width="100%" placeholder="node" />
+            <div class="sk-field__hint">使用 execFile 执行，不经过 shell，参数以数组传递，避免命令注入</div>
+          </div>
+          <div class="sk-field">
+            <label class="sk-field__label">参数（可选，JSON 数组或空格分隔）</label>
+            <GInput v-model="editor.payload.args" size="md" width="100%" placeholder='["-e","console.log(1)"]' />
+          </div>
+          <div class="sk-field sk-field--inline">
+            <div class="sk-field__col">
+              <label class="sk-field__label">工作目录（可选）</label>
+              <GInput v-model="editor.payload.cwd" size="md" width="100%" placeholder="/path/to/dir" />
+            </div>
+            <div class="sk-field__col">
+              <label class="sk-field__label">超时（毫秒）</label>
+              <GInput v-model="editor.payload.timeout" size="md" width="100%" placeholder="30000" />
+            </div>
+          </div>
+        </template>
+
+        <template v-else-if="editor.action === 'service'">
+          <div class="sk-field">
+            <label class="sk-field__label">服务名 service</label>
+            <GInput v-model="editor.payload.service" size="md" width="100%" placeholder="myPluginTask" />
+            <div class="sk-field__hint">到点后 Bot 会派发事件 <code>guoba.cron.service.{{ editor.payload.service || '名称' }}</code>，其它插件订阅即可被定时触发</div>
+          </div>
+          <div class="sk-field">
+            <label class="sk-field__label">方法 call（可选）</label>
+            <GInput v-model="editor.payload.call" size="md" width="100%" placeholder="dailyJob" />
+          </div>
+          <div class="sk-field">
+            <label class="sk-field__label">参数 callArgs（可选，JSON）</label>
+            <GInput v-model="editor.payload.callArgs" size="md" width="100%" placeholder='{"foo":1}' />
+          </div>
+        </template>
+
+        <div v-else class="sk-restart-note">
+          <Icon :icon="$gm('warning')" :size="14" />
+          <span>该任务到点后会直接重启整个 Bot。请确认 cron 没有设成过于频繁（如每分钟），否则会反复重启。</span>
         </div>
 
         <div class="sk-switches">
-          <label class="sk-switch">
+          <label v-if="editor.action === 'cmd'" class="sk-switch">
             <GSwitch v-model="editor.deliver" size="sm" />
             <span>把指令的回复发到群里<small>关掉就是「静默执行」，只记录结果</small></span>
           </label>
@@ -383,11 +486,35 @@
     { label: '每周一 10:00', value: '0 10 * * 1' },
   ];
 
+  /** 动作类型清单（扩展新动作只需往这里加一项，并配合后端 _executeAction 分支） */
+  const actionOptions = [
+    { value: 'cmd', label: '执行指令', hint: '到点后以 Bot 身份把一条指令发进群 / 私聊，模拟真实消息链路' },
+    { value: 'restart', label: '重启 Bot', hint: '到点后直接重启整个 Bot（pm2 / 启动脚本会自动重新拉起），无需指令与目标' },
+    { value: 'webhook', label: 'Webhook', hint: '到点后以 Bot 身份向一个 HTTP 地址发请求（默认 POST），可用于外发通知 / 调用其它系统' },
+    { value: 'script', label: '本地脚本', hint: '在 Bot 所在机器上执行一条本地命令（execFile，无 shell 注入）；高危，需服务端开启 cron.allowScript' },
+    { value: 'service', label: '派发服务', hint: '向 Bot 派发事件 guoba.cron.service.<名称>，供其它插件订阅以被定时触发' },
+  ];
+
+  const emptyPayload = () => ({
+    url: '',
+    httpMethod: 'POST',
+    headers: '',
+    body: '',
+    command: '',
+    args: '',
+    cwd: '',
+    timeout: 30000,
+    service: '',
+    call: '',
+    callArgs: '',
+  });
+
   const editor = reactive({
     open: false,
     saving: false,
     id: 0,
     name: '',
+    action: 'cmd' as 'cmd' | 'restart' | 'webhook' | 'script' | 'service',
     cron: '',
     cronPreset: '',
     cronDesc: '',
@@ -399,6 +526,7 @@
     cmd: '',
     deliver: true,
     enabled: true,
+    payload: emptyPayload(),
   });
 
   const groupOptions = computed(() => {
@@ -421,6 +549,7 @@
       open: true,
       id: 0,
       name: '',
+      action: 'cmd',
       cron: '0 8 * * *',
       cronPreset: '0 8 * * *',
       cronDesc: '',
@@ -432,6 +561,7 @@
       cmd: '',
       deliver: true,
       enabled: true,
+      payload: emptyPayload(),
     });
     refreshCron();
   }
@@ -441,6 +571,7 @@
       open: true,
       id: t.id,
       name: t.name,
+      action: (t.action as 'cmd' | 'restart' | 'webhook' | 'script' | 'service') || 'cmd',
       cron: t.cron,
       cronPreset: cronPresets.some((p) => p.value === t.cron) ? t.cron : '',
       cronDesc: t.cronDesc || '',
@@ -452,6 +583,7 @@
       cmd: t.cmd,
       deliver: !!t.deliver,
       enabled: !!t.enabled,
+      payload: {...emptyPayload(), ...(t.payload || {})},
     });
     refreshCron();
   }
@@ -490,22 +622,65 @@
 
   async function saveTask() {
     if (!editor.name.trim()) return void message.warning('先给任务起个名字');
-    if (!editor.cmd.trim()) return void message.warning('要执行的指令不能为空');
-    if (!editor.targetId.trim()) return void message.warning(editor.kind === 'group' ? '请选择群' : '请填写 QQ 号');
+    if (!editor.cron.trim()) return void message.warning('请填写触发计划（cron）');
+    const act = editor.action;
+    const p = editor.payload;
+
+    // 各动作的字段校验
+    if (act === 'cmd') {
+      if (!editor.cmd.trim()) return void message.warning('要执行的指令不能为空');
+      if (!editor.targetId.trim()) return void message.warning(editor.kind === 'group' ? '请选择群' : '请填写 QQ 号');
+    } else if (act === 'webhook') {
+      if (!p.url.trim()) return void message.warning('请填写 webhook 地址');
+      if (!/^https?:\/\//i.test(p.url.trim())) return void message.warning('webhook 地址必须以 http(s):// 开头');
+      if (p.headers.trim() && !isValidJson(p.headers.trim())) return void message.warning('Headers 必须是合法 JSON');
+    } else if (act === 'script') {
+      if (!p.command.trim()) return void message.warning('请填写脚本命令');
+      if (!data.scriptEnabled) return void message.warning('脚本动作未启用，需服务端开启 cron.allowScript');
+      if (p.callArgs.trim() && !isValidJson(p.callArgs.trim())) return void message.warning('callArgs 必须是合法 JSON');
+    } else if (act === 'service') {
+      if (!p.service.trim()) return void message.warning('请填写 service 名称');
+      if (p.callArgs.trim() && !isValidJson(p.callArgs.trim())) return void message.warning('callArgs 必须是合法 JSON');
+    }
+
     editor.saving = true;
     try {
-      await cronApi.save({
+      const payload: Record<string, unknown> = {
         id: editor.id || undefined,
         name: editor.name.trim(),
         cron: editor.cron.trim(),
-        kind: editor.kind,
-        targetId: editor.targetId.trim(),
-        targetName: editor.targetName,
-        cmd: editor.cmd.trim(),
-        deliver: editor.deliver,
+        action: act,
         enabled: editor.enabled,
         confirm: true,
-      });
+      };
+      if (act === 'cmd') {
+        payload.kind = editor.kind;
+        payload.targetId = editor.targetId.trim();
+        payload.targetName = editor.targetName;
+        payload.cmd = editor.cmd.trim();
+        payload.deliver = editor.deliver;
+      } else if (act === 'webhook') {
+        payload.payload = {
+          url: p.url.trim(),
+          httpMethod: (p.httpMethod || 'POST').toUpperCase(),
+          headers: p.headers.trim(),
+          body: p.body,
+        };
+      } else if (act === 'script') {
+        payload.payload = {
+          command: p.command.trim(),
+          args: p.args.trim(),
+          cwd: p.cwd.trim(),
+          timeout: Number(p.timeout) || 30000,
+        };
+      } else if (act === 'service') {
+        payload.payload = {
+          service: p.service.trim(),
+          call: p.call.trim(),
+          callArgs: p.callArgs.trim(),
+        };
+      }
+      await cronApi.save(payload as any);
       message.success(editor.id ? '任务已更新' : '任务已创建');
       editor.open = false;
       await reload();
@@ -513,6 +688,24 @@
       // 请求层会弹统一错误提示，这里不再重复
     } finally {
       editor.saving = false;
+    }
+  }
+
+  /** 列表「指令」列按动作类型给出摘要 */
+  function cmdSummary(r: CronTask): string {
+    if (r.action === 'restart') return '重启 Bot'
+    if (r.action === 'webhook') return `${r.payload?.httpMethod || 'POST'} ${r.payload?.url || ''}`
+    if (r.action === 'script') return r.payload?.command || ''
+    if (r.action === 'service') return `service:${r.payload?.service || ''}`
+    return r.cmd
+  }
+
+  function isValidJson(s: string): boolean {
+    try {
+      JSON.parse(s);
+      return true
+    } catch {
+      return false
     }
   }
 
@@ -703,6 +896,45 @@
 
   .sk-target {
     margin-top: 8px;
+  }
+
+  .sk-field--inline {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+
+    .sk-field__col {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+
+  .sk-field__hint {
+    code {
+      padding: 1px 5px;
+      font-family: var(--g-mono, ui-monospace, monospace);
+      font-size: 11px;
+      color: var(--g-text-sub);
+      background: var(--g-chip-bg);
+      border-radius: 5px;
+    }
+  }
+
+  .sk-restart-note {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    padding: 10px 12px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--g-amber, #e0a458);
+    background: color-mix(in srgb, var(--g-amber, #e0a458) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--g-amber, #e0a458) 35%, transparent);
+    border-radius: 10px;
+
+    span {
+      color: var(--g-text-sub);
+    }
   }
 
   .sk-next {

@@ -322,7 +322,7 @@
 <style scoped lang="less">
   .tip {
     font-size: 12px;
-    color: #888;
+    color: var(--g-text-mute);
   }
 
   .icon {

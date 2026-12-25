@@ -36,9 +36,17 @@ export const GM_COLLECTION = {
     folder: {
       body: `<path d="M3.9 7.4c0-1.2 1-2.2 2.2-2.2h3.6c.6 0 1.2.25 1.6.7l1.2 1.3h5.6c1.2 0 2.2 1 2.2 2.2v.9H3.9z" fill="currentColor" fill-opacity=".25"/><path d="M3.9 8.1c0-1.2 1-2.2 2.2-2.2h3.5c.6 0 1.2.26 1.6.7l1.2 1.4h5.7c1.2 0 2.2 1 2.2 2.2v6.6c0 1.2-1 2.2-2.2 2.2H6.1c-1.2 0-2.2-1-2.2-2.2z" ${S}/>`,
     },
-    /* 喵喵面板图 —— 相框 + 猫耳朵（彩蛋） */
+    /* 图片素材 —— 相框 + 猫耳朵（彩蛋） */
     image: {
       body: `<g ${S}><rect x="3.8" y="6.2" width="16.4" height="13.6" rx="3"/><path d="M6.8 6.4 8.3 3l2.5 3.4"/><path d="M13.2 6.4 15.7 3l1.5 3.4"/></g><path d="M7.7 5.9l.6-1.6 1.2 1.7z" fill="currentColor" fill-opacity=".4"/><path d="M16.3 5.9l-.6-1.6-1.2 1.7z" fill="currentColor" fill-opacity=".4"/><circle cx="9" cy="10.9" r="1.5" fill="currentColor" fill-opacity=".45"/><path d="M6.5 17.5l3.3-3.8 2.3 2.4 2.4-2.9 3.2 4.3z" fill="currentColor" fill-opacity=".3"/>`,
+    },
+    /* 喵喵图库 —— 主相框 + 下方两张层叠（面板图 / 角色图库 两条链路） */
+    gallery: {
+      body: `<g ${S}><rect x="5.6" y="2.6" width="12.8" height="10.6" rx="2.6"/><path d="M5.6 15.9h12.8"/><path d="M7.4 18.8h9.2"/></g><path d="M7.2 13l2.4-2.9 1.9 2.1 1.8-2.3 2.5 3.1z" fill="currentColor" fill-opacity=".32"/><circle cx="15.2" cy="6" r="1.25" fill="currentColor" fill-opacity=".45"/>`,
+    },
+    /* 攻略图库 —— 图册翻页（书本 + 图块） */
+    atlas: {
+      body: `<g ${S}><path d="M4.4 6.4c0-1.1.9-2 2-2H11v15.2H6.4c-1.1 0-2-.9-2-2z"/><path d="M19.6 6.4c0-1.1-.9-2-2-2H13v15.2h4.6c1.1 0 2-.9 2-2z"/></g><rect x="14.2" y="8.2" width="3.4" height="2.8" rx=".8" fill="currentColor" fill-opacity=".4"/><path d="M6.6 9.6h2.6M6.6 12.2h2.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-opacity=".55"/><rect x="6.4" y="14.2" width="3" height="3.4" rx=".7" fill="currentColor" fill-opacity=".3"/>`,
     },
     /* 群数据 —— 双人 */
     users: {
@@ -175,6 +183,16 @@ export const GM_COLLECTION = {
     /* 撤销 / 回滚 —— redo 的镜像 */
     undo: {
       body: `<path d="M19.1 16.2c-.2-3.9-3.3-6.7-7.2-6.7H5.7" ${S}/><path d="M9.1 5.9 5.2 9.5l3.9 3.6" ${S}/><path d="M19.1 16.2c0-.3 0-.6-.1-.9" ${S}/>`,
+    },
+
+    /* 皮肤 / 主题 —— 调色板，色点用低透明度填充 */
+    theme: {
+      body: `<path d="M12 3.6a8.4 8.4 0 0 0 0 16.8c1.2 0 1.9-.8 1.9-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.1 0-.9.7-1.6 1.6-1.6h2.3c2.2 0 3.7-1.7 3.7-3.9C20.5 7 16.7 3.6 12 3.6z" fill="currentColor" fill-opacity=".12"/><path d="M12 3.6a8.4 8.4 0 0 0 0 16.8c1.2 0 1.9-.8 1.9-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.1 0-.9.7-1.6 1.6-1.6h2.3c2.2 0 3.7-1.7 3.7-3.9C20.5 7 16.7 3.6 12 3.6z" ${S}/><circle cx="8" cy="9.5" r="1.2" fill="currentColor" fill-opacity=".5"/><circle cx="12" cy="7.5" r="1.2" fill="currentColor" fill-opacity=".5"/><circle cx="7.4" cy="14" r="1.2" fill="currentColor" fill-opacity=".5"/>`,
+    },
+
+    /* 备份 —— 数据库圆柱 + 向下归档箭头 */
+    backup: {
+      body: `<ellipse cx="12" cy="6.4" rx="7.2" ry="2.8" fill="currentColor" fill-opacity=".13"/><ellipse cx="12" cy="6.4" rx="7.2" ry="2.8" ${S}/><path d="M4.8 6.4v5c0 1.5 3.2 2.8 7.2 2.8s7.2-1.3 7.2-2.8v-5" ${S}/><path d="M12 12.6V18m-2.6-2.4L12 18l2.6-2.4" ${S}/>`,
     },
 
     /* 搜索 —— 放大镜，镜片里再套一层淡色 */
@@ -387,6 +405,16 @@ export const GM_COLLECTION = {
     'chevron-down': { body: `<path d="M7.2 10l4.8 4.8L16.8 10" ${SD}/>` },
     'chevron-up': { body: `<path d="M7.2 14l4.8-4.8L16.8 14" ${SD}/>` },
     menu: { body: `<path d="M4.6 7h14.8M4.6 12h14.8M4.6 17h14.8" ${SD}/>` },
+
+    /* ======================= 游戏（与 GameIcon.vue 共用 SVG 路径） ======================= */
+    /* 侧栏插件图标统一用 gmg: 毛玻璃版；gm: 线性版同步可用 */
+    gs: { body: `<path d='M12 3.4 20 12l-8 8.6L4 12z' stroke='currentColor' stroke-width='1.7' fill='none' stroke-linejoin='round'/><path d='M12 8.6 15.4 12l-3.4 3.4L8.6 12z' fill='currentColor' fill-opacity='.35'/>` },
+    zzz: { body: `<path d='M13.2 3.2 6 13.4h4.6l-1.8 7.4 8.4-10.6h-4.8z' stroke='currentColor' stroke-width='1.7' fill='currentColor' fill-opacity='.22' stroke-linejoin='round'/>` },
+    waves: { body: `<path d='M3 13.5c2-2.1 3.4-2.1 5.4 0s3.4 2.1 5.4 0 3.4-2.1 5.4 0' stroke='currentColor' stroke-width='1.7' fill='none' stroke-linecap='round' stroke-linejoin='round'/><path d='M3 17c2-2.1 3.4-2.1 5.4 0s3.4 2.1 5.4 0 3.4-2.1 5.4 0' stroke='currentColor' stroke-width='1.7' fill='none' stroke-linecap='round' stroke-linejoin='round' stroke-opacity='.5'/>` },
+    end: { body: `<path d='M12 3.6 19.4 7.8v8.4L12 20.4 4.6 16.2V7.8z' stroke='currentColor' stroke-width='1.7' fill='none' stroke-linejoin='round'/><path d='M9.4 14.6 12 10.4l2.6 4.2' stroke='currentColor' stroke-width='1.7' fill='none' stroke-linecap='round' stroke-linejoin='round'/><circle cx='12' cy='16' r='1.3' fill='currentColor' fill-opacity='.4'/>` },
+    nte: { body: `<circle cx='12' cy='12' r='7.3' stroke='currentColor' stroke-width='1.7' fill='none' stroke-linecap='round' stroke-linejoin='round'/><path d='M6.4 17.2a7.3 7.3 0 0 0 9.2 1.6' stroke='currentColor' stroke-width='1.7' fill='none' stroke-linecap='round' stroke-linejoin='round' stroke-opacity='.5'/><circle cx='17.4' cy='7.2' r='2.2' fill='currentColor' fill-opacity='.4'/>` },
+    ark: { body: `<path d='M4.6 13.6h14.8l-2.1 4.1a1.6 1.6 0 0 1-1.4.8H8.1a1.6 1.6 0 0 1-1.4-.8z' stroke='currentColor' stroke-width='1.7' fill='none' stroke-linejoin='round'/><path d='M12 13.4V5.8' stroke='currentColor' stroke-width='1.7' fill='none' stroke-linecap='round'/><path d='M12 6.2 16.2 11.2H7.8z' fill='currentColor' fill-opacity='.3' stroke='currentColor' stroke-width='1.5' stroke-linejoin='round'/><path d='M3.6 18.4c1.5-1.1 2.5-1.1 4 0s2.5 1.1 4 0 2.5-1.1 4 0 2.5 1.1 4 0' stroke='currentColor' stroke-width='1.7' fill='none' stroke-linecap='round' stroke-opacity='.5'/>` },
+    mys: { body: `<path d='M5 18V8l7 6 7-6v10' stroke='currentColor' stroke-width='1.7' fill='none' stroke-linecap='round' stroke-linejoin='round'/>` },
   } as Record<string, GmIcon>,
   width: 24,
   height: 24,

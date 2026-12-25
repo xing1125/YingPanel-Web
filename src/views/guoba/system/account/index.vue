@@ -7,7 +7,7 @@
           <div class="db-hero__eyebrow">GAME ACCOUNTS</div>
           <div class="db-hero__title">游戏账号</div>
           <div class="db-hero__desc">
-            米游社 6 款游戏的 CK / Stoken 与 UID 绑定，含鸣潮（库街区）账号
+            米游社 6 款游戏的 CK / Stoken 与 UID 绑定，含鸣潮（库街区）、终末地（森空岛）、异环（塔吉多）账号
           </div>
         </div>
         <div class="db-hero__side">
@@ -146,7 +146,7 @@
 
                   <div class="ac-uidrow__tags">
                     <span class="g-chip" :class="r.hasCk ? 'is-signed' : 'is-unbound'">
-                      {{ isMys ? 'CK' : '令牌' }} {{ r.hasCk ? '已存' : '缺失' }}
+                      {{ isMys ? 'CK' : activeGame === 'waves' ? '令牌' : '登录' }} {{ r.hasCk ? '已存' : '缺失' }}
                     </span>
                     <span v-if="isMys" class="g-chip" :class="r.hasSk ? 'is-signed' : 'is-unbound'">
                       SK {{ r.hasSk ? '已存' : '缺失' }}
@@ -218,7 +218,7 @@
                       <span class="ac-ck__key mono">{{ ckParts(record.ckMask).key || 'ck' }}</span>
                       <span class="ac-ck__val mono">{{ ckParts(record.ckMask).val }}</span>
                     </span>
-                    <span v-else class="muted">{{ record.hasCk ? '（鸣潮令牌已保存）' : '未保存' }}</span>
+                    <span v-else class="muted">{{ record.hasCk ? `（${meta.name} 登录态已保存）` : '未保存' }}</span>
                   </template>
                   <template v-else-if="column.key === 'checkedAt'">
                     <span :class="record.checkedAt ? 'fs-12' : 'muted'">
@@ -254,7 +254,7 @@
               <GEmpty
                 v-if="!isMys"
                 title="该游戏无 Stoken 体系"
-                desc="鸣潮使用库街区 token，不走米游社 Stoken"
+                :desc="skEmptyDesc"
               />
               <div v-else-if="skLoading" class="ac-skeletons">
                 <div v-for="i in 4" :key="i" class="g-skeleton ac-skeleton" />
@@ -353,7 +353,7 @@
   import GSegmented from '../_shared/form/GSegmented.vue';
   import GameIcon from '../_shared/GameIcon.vue';
   import { fmtNum } from '../_shared/stats';
-  import { fmtDateTime, fmtMoment } from '/@/utils/localTime';
+  import { fmtDateTime, fmtMoment, fmtFullTime } from '/@/utils/localTime';
   import type { CkStatus, VerifyResult } from './api';
   import { adminApi } from './api';
   import { STATUS_MAP } from './data';
@@ -381,17 +381,24 @@
     skSupported: true,
     accountCount: 0,
   });
-  const meta = ref<{ name: string; en: string }>({ name: '原神', en: 'GENSHIN IMPACT' });
+  const meta = ref<{ name: string; en: string; source?: string }>({ name: '原神', en: 'GENSHIN IMPACT', source: 'mihoyo' });
   const keyword = ref('');
 
   const tab = ref<'uids' | 'ck' | 'sk'>('uids');
-  const tabList = [
-    { key: 'uids', name: 'UID 绑定' },
-    { key: 'ck', name: 'Cookie 状态' },
-    { key: 'sk', name: 'Stoken 状态' },
-  ] as const;
+  /** 非米游社游戏没有 Cookie，第二种视图叫「登录状态」更贴合 */
+  const tabList = computed(() =>
+    [
+      { key: 'uids' as const, name: 'UID 绑定' },
+      { key: 'ck' as const, name: isMys.value ? 'Cookie 状态' : '登录状态' },
+      { key: 'sk' as const, name: 'Stoken 状态' },
+    ],
+  );
 
-  const isMys = computed(() => activeGame.value !== 'waves');
+  /** 只有 source==='mihoyo' 的游戏才有 CK / Stoken 体系（鸣潮、终末地、异环各走自家令牌） */
+  const isMys = computed(() => (meta.value.source || 'mihoyo') === 'mihoyo');
+
+  /** 第二张指标卡的凭证叫法：米游社 CK / 第三方登录态 */
+  const credLabel = computed(() => (isMys.value ? 'CK 已存' : '登录态'));
 
   const opened = ref<Set<string>>(new Set());
 
@@ -454,7 +461,7 @@
       },
       {
         key: 'ck',
-        label: isMys.value ? 'CK 已存' : '有效令牌',
+        label: isMys.value ? 'CK 已存' : credLabel.value,
         value: fmtNum(hero.value.ckSaved),
         ratio: `${hero.value.ckSaved} / ${acc}`,
         pct: ckPct,
@@ -560,6 +567,13 @@
 
   /* ------------------------------ 数据加载 ------------------------------ */
 
+  const skEmptyDesc = computed(() => {
+    if (activeGame.value === 'waves') return '鸣潮使用库街区 token，不走米游社 Stoken';
+    if (activeGame.value === 'ark' || activeGame.value === 'end') return '终末地/明日方舟使用森空岛 cred 登录，不走米游社 Stoken';
+    if (activeGame.value === 'nte') return '异环使用塔吉多 refresh_token 登录，不走米游社 Stoken';
+    return '该游戏不走米游社 Stoken';
+  });
+
   const skReport = ref<StokenReport>({ total: 0, saved: 0, list: [] });
   const skList = computed(() => skReport.value.list || []);
 
@@ -568,7 +582,7 @@
       const res = await gameApi.overview();
       games.value = res?.games ?? [];
       const hit = games.value.find((g) => g.key === activeGame.value);
-      if (hit) meta.value = { name: hit.name, en: hit.en };
+      if (hit) meta.value = { name: hit.name, en: hit.en, source: hit.source };
     } catch {
       games.value = [];
     }
@@ -581,7 +595,7 @@
       list.value = res?.list ?? [];
       total.value = res?.total ?? 0;
       if (res?.hero) hero.value = res.hero;
-      if (res?.meta) meta.value = { name: res.meta.name, en: res.meta.en };
+      if (res?.meta) meta.value = { name: res.meta.name, en: res.meta.en, source: res.meta.source };
       opened.value = new Set(list.value.length ? [list.value[0].id] : []);
     } catch {
       list.value = [];
@@ -615,7 +629,7 @@
     keyword.value = '';
     tab.value = 'uids';
     const hit = games.value.find((g) => g.key === key);
-    if (hit) meta.value = { name: hit.name, en: hit.en };
+    if (hit) meta.value = { name: hit.name, en: hit.en, source: hit.source };
     loadAccounts('');
   }
 
@@ -727,7 +741,7 @@
       const res = await adminApi.getDeleted(100);
       binList.value = (res?.list ?? []).map((x) => ({
         ...x,
-        deleted_at: (x.deleted_at || '').replace('T', ' ').slice(0, 19),
+        deleted_at: fmtFullTime(x.deleted_at),
       }));
     } catch {
       binList.value = [];
@@ -755,7 +769,7 @@
     if (!val.length) return;
     const hit = val.find((g) => g.key === activeGame.value);
     if (hit) {
-      meta.value = { name: hit.name, en: hit.en };
+      meta.value = { name: hit.name, en: hit.en, source: hit.source };
       return;
     }
     activeGame.value = val[0].key;

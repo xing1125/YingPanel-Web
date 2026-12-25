@@ -1,0 +1,227 @@
+/*
+ * 抽屉设计层（v2.3.22）
+ * ---------------------------------------------------------------------------
+ * 动机同 guoba-dialog.less：antd 3.x 的 .ant-drawer-* 在暗色下被 vite-plugin-theme
+ * 抽成 (0,2,0) 规则，vben BasicDrawer 还自带一套默认头/脚/关闭按钮样式；
+ * guoba-admin.less 里的低权重覆盖在暗色下不生效。
+ *
+ * 因此本文件统一用 `html body` + 重复类名把权重顶到 (0,4,x)~(0,5,x)，
+ * 无论浅色/暗色抽取表/组件库顺序如何都稳定命中。所有抽屉（喵喵帮助的皮肤 /
+ * 备份 / 高级设置，以及 1.x 的备份抽屉）统一走这里，不要再往 guoba-admin.less
+ * 里加 .ant-drawer 规则。
+ */
+
+/* ------------------------------ 抽屉容器 ------------------------------ */
+
+html body .ant-drawer.ant-drawer .ant-drawer-content {
+  overflow: hidden;
+  background: var(--g-card-bg);
+  border: 1px solid var(--g-card-border);
+  box-shadow: var(--g-card-shadow);
+}
+
+/* 抽屉贴屏幕边：只圆「朝内」那一侧，避免屏幕边角露出底色缺口 */
+html body .ant-drawer.ant-drawer.ant-drawer-right .ant-drawer-content {
+  border-radius: 14px 0 0 14px;
+}
+html body .ant-drawer.ant-drawer.ant-drawer-left .ant-drawer-content {
+  border-radius: 0 14px 14px 0;
+}
+
+/* 暗色保底：防旧缓存 / 主题抽取表回潮导致抽屉白底 */
+html[data-theme='dark'] body .ant-drawer.ant-drawer .ant-drawer-content {
+  background-color: var(--g-card-bg);
+}
+
+html body .ant-drawer.ant-drawer .ant-drawer-header {
+  display: flex;
+  align-items: center;
+  height: 52px;
+  padding: 0 56px 0 20px; /* 右侧留出关闭按钮位置，标题过长不撞按钮 */
+  margin: 0;
+  background: transparent;
+  border-bottom: 1px solid var(--g-card-border);
+}
+
+html body .ant-drawer.ant-drawer .ant-drawer-title {
+  position: relative;
+  padding-left: 13px;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 22px;
+  color: var(--g-text);
+  letter-spacing: 0.3px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 标题左侧品牌竖条，与弹窗保持一致 */
+html body .ant-drawer.ant-drawer .ant-drawer-title::before {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 3px;
+  height: 15px;
+  content: '';
+  background: linear-gradient(180deg, var(--g-blue), var(--g-cyan));
+  border-radius: 2px;
+  transform: translateY(-50%);
+}
+
+/* 无标题抽屉（footer:null + 无 title）不留 52px 空带 */
+html body .ant-drawer.ant-drawer .ant-drawer-header:empty {
+  display: none;
+}
+
+html body .ant-drawer.ant-drawer .ant-drawer-body {
+  padding: 18px 20px;
+  color: var(--g-text-sub);
+  scrollbar-width: thin;
+  scrollbar-color: var(--g-track) transparent;
+}
+
+html body .ant-drawer.ant-drawer .ant-drawer-body::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+html body .ant-drawer.ant-drawer .ant-drawer-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html body .ant-drawer.ant-drawer .ant-drawer-body::-webkit-scrollbar-thumb {
+  background: var(--g-track);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+  border-radius: 8px;
+}
+
+html body .ant-drawer.ant-drawer .ant-drawer-body::-webkit-scrollbar-thumb:hover {
+  background: var(--g-text-mute);
+  background-clip: padding-box;
+}
+
+html body .ant-drawer.ant-drawer .ant-drawer-footer {
+  padding: 12px 20px 16px;
+  margin: 0;
+  background: var(--g-card-bg-soft);
+  border-top: 1px solid var(--g-card-border);
+}
+
+html body .ant-drawer.ant-drawer .ant-drawer-footer .ant-btn + .ant-btn {
+  margin-left: 10px;
+}
+
+/* ------------------------------ 关闭按钮 ------------------------------ */
+/*
+ * antd 3.x 抽屉关闭按钮默认 54×54 撑满头部高度、线框图标偏灰；
+ * 这里收敛成与弹窗一致的 30px 命中区、内容自适应、hover 软底。
+ */
+
+html body .ant-drawer.ant-drawer .ant-drawer-close {
+  top: 11px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 6px;
+  color: var(--g-text-mute);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  transition:
+    color 0.16s ease,
+    background 0.16s ease;
+}
+
+html body .ant-drawer.ant-drawer .ant-drawer-close .anticon {
+  font-size: 14px;
+}
+
+html body .ant-drawer.ant-drawer .ant-drawer-close:hover {
+  color: var(--g-text);
+  background: var(--g-hover);
+}
+
+html body .ant-drawer.ant-drawer .ant-drawer-close:active {
+  background: var(--g-row-selected);
+}
+
+html body .ant-drawer.ant-drawer .ant-drawer-close:focus-visible {
+  outline: 2px solid var(--g-blue);
+  outline-offset: 1px;
+}
+
+/* ------------------------------ 抽屉内表单标签 ------------------------------ */
+/*
+ * guoba-controls.less 已全局化输入框/选择器/按钮，但 antd 表单 label 颜色还在用
+ * 默认 near-black；抽屉里补一层，让「高级设置 / 皮肤配置」表单标签与面板一致。
+ */
+
+html body .ant-drawer.ant-drawer .ant-form-item-label > label {
+  color: var(--g-text-sub);
+  font-weight: 500;
+}
+
+/* ------------------------------ 抽屉内列表（皮肤 / 备份） ------------------------------ */
+/*
+ * a-list bordered 默认白底 + #f0f0f0 硬边框，抽屉里像 Excel 截图。
+ * 改成透明底 + 令牌描边 + 软分隔线；条目内 meta 标题/描述各自取色。
+ */
+
+html body .ant-drawer.ant-drawer .ant-list.ant-list.ant-list-bordered {
+  background: transparent;
+  border-color: var(--g-card-border);
+  border-radius: 12px;
+}
+
+html body .ant-drawer.ant-drawer .ant-list-bordered .ant-list-item {
+  padding: 12px 16px;
+  border-bottom-color: var(--g-row-sep);
+}
+
+html body .ant-drawer.ant-drawer .ant-list-bordered .ant-list-item:last-child {
+  border-bottom: 0;
+}
+
+html body .ant-drawer.ant-drawer .ant-list .ant-list-item-meta-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--g-text);
+}
+
+html body .ant-drawer.ant-drawer .ant-list .ant-list-item-meta-description {
+  font-size: 12px;
+  color: var(--g-text-mute);
+}
+
+/* 列表内 pre（皮肤 JSON 预览）滚动条收细 */
+html body .ant-drawer.ant-drawer .ant-list pre {
+  scrollbar-width: thin;
+  scrollbar-color: var(--g-track) transparent;
+}
+
+html body .ant-drawer.ant-drawer .ant-list pre::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+html body .ant-drawer.ant-drawer .ant-list pre::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html body .ant-drawer.ant-drawer .ant-list pre::-webkit-scrollbar-thumb {
+  background: var(--g-track);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+  border-radius: 8px;
+}
+
+html body .ant-drawer.ant-drawer .ant-list pre::-webkit-scrollbar-thumb:hover {
+  background: var(--g-text-mute);
+  background-clip: padding-box;
+}
