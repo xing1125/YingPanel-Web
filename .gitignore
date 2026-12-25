@@ -2,6 +2,7 @@ node_modules
 .DS_Store
 dist
 dist.prev-*
+.dist-trash-*
 dist.old-*
 dist.tmp-*
 dist.stale-*
