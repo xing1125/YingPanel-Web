@@ -77,6 +77,12 @@ html {
   --g-red: #e05656;
   --g-gold-soft: rgb(211 188 141 / 30%);
   --g-blue-soft: rgb(98 168 234 / 30%);
+  --g-danger-soft: rgb(224 86 86 / 10%);
+}
+
+html[data-theme='dark'] {
+  --g-red: #e05656;
+  --g-danger-soft: rgb(255 138 101 / 12%);
 }
 
 /* ------------------------------ 页面底料 ------------------------------ */
@@ -856,3 +862,89 @@ html[data-theme='dark'] ::selection {
  * 尺寸在 SimpleSubMenu.vue 里直接改成 18px（Icon 的 size 会写成行内 font-size，
  * CSS 覆盖不过行内样式，所以不在这里写 font-size）。
  */
+
+/* ------------------------------ Phase 2 P2：页面级原生 antd 组件 ------------------------------ */
+/*
+ * 把 antd 原生组件在「非弹窗」场景（页面、骨架屏、分隔符文字、标签）也接管成后台令牌色，
+ * 暗色下不再出现浅底/硬线/默认灰。用 :root:root 提权压住 antd cssinjs 运行时注入与暗色抽取表。
+ * 弹窗内同类组件见 guoba-dialog.less。
+ */
+:root:root {
+  /* 加载指示：圆点用品牌蓝，文案与嵌套层用次级文字色 */
+  .ant-spin-dot-item {
+    background-color: var(--g-blue);
+  }
+
+  .ant-spin-text {
+    color: var(--g-text-sub);
+  }
+
+  .ant-spin-nested-loading > div > .ant-spin {
+    color: var(--g-text-sub);
+  }
+
+  /* 非弹窗的 Descriptions 详情表：与弹窗内一致，落在卡片/页面里不额外套投影 */
+  .ant-descriptions .ant-descriptions-view {
+    background: transparent;
+    border: 1px solid var(--g-card-border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .ant-descriptions .ant-descriptions-row > th,
+  .ant-descriptions .ant-descriptions-row > td {
+    padding: 9px 14px;
+    border-color: var(--g-row-sep);
+  }
+
+  .ant-descriptions .ant-descriptions-item-label {
+    color: var(--g-text-mute);
+    background: var(--g-card-bg-soft);
+    white-space: normal;
+    text-align: left;
+  }
+
+  .ant-descriptions .ant-descriptions-item-content {
+    color: var(--g-text-sub);
+    word-break: break-word;
+  }
+
+  /* 骨架屏：默认灰白条 → 后台悬停令牌底，暗色下不再发灰 */
+  .ant-skeleton .ant-skeleton-content .ant-skeleton-title,
+  .ant-skeleton .ant-skeleton-content .ant-skeleton-paragraph > li {
+    background: var(--g-hover);
+  }
+
+  /* 分隔符文字：默认 #999 硬灰 → 静默色 */
+  .ant-divider-inner-text {
+    color: var(--g-text-mute);
+  }
+
+  /* 标签统一小圆角（颜色仍由 antd color 属性驱动，不覆盖语义色） */
+  .ant-tag {
+    border-radius: 5px;
+  }
+}
+
+/* —— 侧栏密度（P1 收尾）：行高 50 → 40，二级子项更紧 —— */
+.guoba-simple-menu {
+  .guoba-menu-vertical {
+    .guoba-menu-item,
+    .guoba-menu-submenu-title {
+      padding: 9px 18px !important;
+    }
+    li .guoba-menu-item {
+      padding: 6px 16px !important;
+    }
+  }
+}
+
+/* —— 分组面包屑：头部左侧「所属域 / 当前页」 —— */
+.group-crumb {
+  padding-left: 10px;
+  font-size: 13px;
+  color: var(--g-text-sub, #5a6f92);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+

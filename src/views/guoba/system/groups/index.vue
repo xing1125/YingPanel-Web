@@ -80,8 +80,6 @@
           <span class="batch-bar__count">已选 {{ selectedRowKeys.length }} 个群</span>
           <Button size="small" @click="openBatchConfirm('activity')">清空活跃榜</Button>
           <Button size="small" @click="openBatchConfirm('ext')">清空拓展数据</Button>
-          <Button size="small" @click="openAIConfirm('ying', true)">开启荧</Button>
-          <Button size="small" @click="openAIConfirm('ying', false)">关闭荧</Button>
           <Button size="small" @click="openAIConfirm('gm', true)">开启群管AI</Button>
           <Button size="small" @click="openAIConfirm('gm', false)">关闭群管AI</Button>
           <Button size="small" type="text" @click="selectedRowKeys = []">取消选择</Button>
@@ -277,23 +275,6 @@
             <span class="dm-block__meta">仅本群生效</span>
           </div>
           <div class="ai-switches">
-            <div class="ai-switch">
-              <span class="ai-switch__dot" :class="{ 'is-on': aiState.ying }" />
-              <div class="ai-switch__text">
-                <div class="ai-switch__name">
-                  荧（YingAI）
-                  <em :class="{ 'is-on': aiState.ying }">{{ aiState.ying ? '已开启' : '已关闭' }}</em>
-                </div>
-                <div class="ai-switch__desc">本群的 AI 聊天与主动发言</div>
-              </div>
-              <GSwitch
-                :model-value="aiState.ying"
-                :disabled="aiLoading.ying"
-                checked-label="开"
-                unchecked-label="关"
-                @update:model-value="(v) => toggleAI('ying', !!v)"
-              />
-            </div>
             <div class="ai-switch">
               <span class="ai-switch__dot" :class="{ 'is-on': aiState.gm }" />
               <div class="ai-switch__text">
@@ -1005,27 +986,25 @@
     }
   }
 
-  /* ------------------------------ AI 分群开关 ------------------------------ */
+  /* ------------------------------ AI 分群开关（仅群管拓展） ------------------------------ */
 
-  const aiState = reactive({ ying: true, gm: true });
-  const aiLoading = reactive({ ying: false, gm: false });
+  const aiState = reactive({ gm: true });
+  const aiLoading = reactive({ gm: false });
 
   async function loadAIState(gid: string) {
     try {
       const res = await statsApi.getAISwitches([gid]);
-      aiState.ying = res?.ying?.[gid] !== false;
       aiState.gm = res?.gm?.[gid] !== false;
     } catch {
-      aiState.ying = true;
       aiState.gm = true;
     }
   }
 
-  async function toggleAI(scope: 'ying' | 'gm', on: boolean) {
+  async function toggleAI(scope: 'gm', on: boolean) {
     aiLoading[scope] = true;
     try {
       await statsApi.setAISwitch(scope, [detailModal.gid], !on);
-      message.success(`${scope === 'ying' ? '荧' : '群管拓展 AI'} 已在该群${on ? '开启' : '关闭'}`);
+      message.success(`群管拓展 AI 已在该群${on ? '开启' : '关闭'}`);
       aiState[scope] = on;
     } catch (e: any) {
       message.error(e?.message || '操作失败');
@@ -1038,19 +1017,17 @@
     visible: false,
     title: '',
     content: '',
-    scope: 'ying' as 'ying' | 'gm',
+    scope: 'gm' as 'gm',
     off: true,
     loading: false,
   });
 
-  function openAIConfirm(scope: 'ying' | 'gm', on: boolean) {
+  function openAIConfirm(scope: 'gm', on: boolean) {
     const n = selectedRowKeys.value.length;
     aiModal.scope = scope;
     aiModal.off = !on;
-    aiModal.title = `批量${on ? '开启' : '关闭'}${scope === 'ying' ? '荧（YingAI）' : '群管拓展 AI'}`;
-    aiModal.content = `将对选中的 ${n} 个群${on ? '开启' : '关闭'}${
-      scope === 'ying' ? '荧的 AI 聊天与主动发言（写 YingAI 群配置）' : '群管拓展的风控/日报/欢迎语等 AI 功能'
-    }。`;
+    aiModal.title = `批量${on ? '开启' : '关闭'}群管拓展 AI`;
+    aiModal.content = `将对选中的 ${n} 个群${on ? '开启' : '关闭'}群管拓展的风控/日报/欢迎语等 AI 功能。`;
     aiModal.visible = true;
   }
 

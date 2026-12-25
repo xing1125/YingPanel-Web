@@ -1,0 +1,141 @@
+/**
+ * 企业级 UI —— 壳覆盖层（顶部栏 / 侧栏 / 标签页 / 用户区）
+ *
+ * 策略：不改 vben 原始布局样式文件，用 --g-* 语义令牌做覆盖，
+ * 让壳真正跟随深浅主题（原 header 硬编码 @white）。
+ * 导入顺序：index.less 中在 enterprise.less 之后、mobile.less 之前。
+ */
+
+@enterprise-header-prefix: ~'@{namespace}-layout-header';
+@enterprise-sider-prefix: ~'@{namespace}-layout-sider';
+@enterprise-tabs-prefix: ~'@{namespace}-layout-tabs';
+
+/* ---------------- 顶部栏 ---------------- */
+.@{enterprise-header-prefix} {
+  background-color: var(--g-surface-1) !important;
+  color: var(--g-text) !important;
+  border-bottom: 1px solid var(--g-divider);
+  box-shadow: var(--g-elev-1);
+  backdrop-filter: blur(12px);
+
+  &-logo,
+  &-left,
+  &-menu,
+  &-action {
+    color: var(--g-text);
+  }
+
+  /* 顶部一级菜单：选中/悬浮用主色软底，不用硬色块 */
+  .ant-menu-horizontal {
+    background: transparent !important;
+    border-bottom: 0 !important;
+
+    .ant-menu-item,
+    .ant-menu-submenu-title {
+      color: var(--g-text-sub) !important;
+      border-radius: var(--g-radius-sm) var(--g-radius-sm) 0 0;
+      transition: color 0.18s ease, background-color 0.18s ease;
+
+      &:hover {
+        color: var(--g-text) !important;
+        background: var(--g-hover) !important;
+      }
+    }
+
+    .ant-menu-item-selected,
+    .ant-menu-submenu-selected > .ant-menu-submenu-title {
+      color: var(--g-info) !important;
+      font-weight: 600;
+
+      &::after {
+        height: 2px;
+        background: var(--g-info) !important;
+        border-radius: var(--g-radius-pill);
+      }
+    }
+  }
+
+  /* 操作区图标按钮：统一尺寸、悬浮反馈 */
+  &-action__item {
+    border-radius: var(--g-radius-sm);
+    transition: background-color 0.18s ease;
+
+    &:hover {
+      background: var(--g-hover);
+    }
+  }
+}
+
+/* ---------------- 侧栏 ---------------- */
+.@{enterprise-sider-prefix} {
+  background-color: var(--g-surface-2) !important;
+  border-right: 1px solid var(--g-divider);
+
+  .ant-menu-inline,
+  .ant-menu-vertical {
+    background: transparent !important;
+    border-right: 0 !important;
+  }
+
+  .ant-menu-item,
+  .ant-menu-submenu-title {
+    border-radius: var(--g-radius-sm);
+    margin-inline: 8px;
+    width: calc(100% - 16px) !important;
+
+    &:hover {
+      background: var(--g-hover) !important;
+    }
+  }
+
+  .ant-menu-item-selected {
+    background: var(--g-info-soft) !important;
+    color: var(--g-info) !important;
+    font-weight: 600;
+  }
+}
+
+/* ---------------- 多标签页 ---------------- */
+.@{enterprise-tabs-prefix} {
+  background: var(--g-surface-2) !important;
+  border-bottom: 1px solid var(--g-divider);
+
+  .ant-tabs-tab {
+    color: var(--g-text-sub);
+
+    &:hover {
+      color: var(--g-text);
+    }
+  }
+
+  .ant-tabs-tab-active {
+    color: var(--g-info) !important;
+  }
+}
+
+/* ---------------- 分组面包屑 ---------------- */
+[class*='layout-breadcrumb'] {
+  color: var(--g-text-mute);
+
+  [class*='__item']:last-child,
+  .ant-breadcrumb-link:last-child {
+    color: var(--g-text);
+    font-weight: 600;
+  }
+}
+
+/* ---------------- 用户下拉 ---------------- */
+.ant-dropdown-menu {
+  background: var(--g-surface-overlay) !important;
+  border: 1px solid var(--g-divider);
+  box-shadow: var(--g-elev-3) !important;
+  border-radius: var(--g-radius) !important;
+
+  .ant-dropdown-menu-item {
+    color: var(--g-text);
+
+    &:hover {
+      background: var(--g-hover) !important;
+    }
+  }
+}

@@ -1,4 +1,6 @@
 import { defHttp } from '/@/utils/http/axios';
+import { getToken } from '/@/utils/auth';
+import { useGlobSetting } from '/@/hooks/setting';
 
 /** 日志文件条目 */
 export interface LogFile {
@@ -80,6 +82,36 @@ export interface LogQuery {
   lines?: number;
   level?: string;
   q?: string;
+}
+
+/** SSE 实时流的查询参数 */
+export interface LogStreamQuery {
+  file: string;
+  /** 订阅起点：从文件该字节偏移之后的新增内容才开始推送（通常传当前文件 size） */
+  from: number;
+  level?: string;
+  q?: string;
+}
+
+/**
+ * 构造 SSE 实时流地址。
+ *
+ * 两个坑，缺一个就连不上：
+ *   1. 路径必须用运行时 apiUrl 前缀。站点挂在 /guoba 下，写死 `/api/...` 会打到
+ *      Yunzai 根路由（实测 302 跳 GitHub），EventSource 直接 error。
+ *   2. EventSource 不支持自定义请求头，拿不到 axios 拦截器塞的 token，必须把
+ *      token 放到 query；否则服务端一律 401，前端只能降级成轮询（徽标永远是「轮询」）。
+ */
+export function logStreamUrl(opts: LogStreamQuery) {
+  const p = new URLSearchParams()
+  p.set('file', opts.file)
+  p.set('from', String(opts.from))
+  if (opts.level && opts.level !== 'ALL') p.set('level', opts.level)
+  if (opts.q) p.set('q', opts.q)
+  const token = getToken()
+  if (token) p.set('token', String(token))
+  const base = useGlobSetting().apiUrl || ''
+  return `${base}/admin/logs/stream?${p.toString()}`
 }
 
 export const logApi = {

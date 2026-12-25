@@ -64,6 +64,8 @@ const GLASS_SPEC: Record<string, HueName> = {
   bell: 'rose',
 
   image: 'teal',
+  gallery: 'teal',
+  atlas: 'teal',
   'calendar-check': 'teal',
   heart: 'teal',
 
@@ -77,6 +79,15 @@ const GLASS_SPEC: Record<string, HueName> = {
   'plugins-data': 'green',
   'plugin-list': 'green',
   'plugin-config': 'green',
+
+  /* 游戏 / 米游社（侧栏插件图标，与 GameIcon.vue 共用 SVG；teal 族与默认绿块区分） */
+  gs: 'teal',
+  zzz: 'teal',
+  waves: 'teal',
+  end: 'teal',
+  nte: 'teal',
+  ark: 'teal',
+  mys: 'teal',
 };
 
 /**

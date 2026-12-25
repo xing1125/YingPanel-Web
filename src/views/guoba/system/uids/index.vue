@@ -17,7 +17,7 @@
       </section>
 
       <!-- 各游戏 UID 分布 -->
-      <section class="db-kpi db-kpi--6">
+      <section class="db-kpi">
         <div
           v-for="(g, i) in GAME_TABS"
           :key="g.key"
@@ -46,7 +46,9 @@
             <span class="gm-panel__extra" style="margin-left: 8px">共 {{ pager.total ?? list.length }} 个</span>
           </div>
           <div class="toolbar">
-            <Button type="primary" @click="openEdit()">添加 UID</Button>
+            <Button type="primary" :disabled="readonlyGame" :title="readonlyHint" @click="openEdit()">
+              添加 UID
+            </Button>
             <GSearch v-model="q" placeholder="搜索 UID / ltuid" width="240px" @search="handleSearch" />
             <Button @click="handleSearch">查询</Button>
             <Button @click="handleReset">重置</Button>
@@ -80,6 +82,13 @@
               <span class="mono">{{ record.ltuid }}</span>
             </template>
 
+            <template v-else-if="column.key === 'ck'">
+              <span v-if="record.ckLabel" class="ck-chip" :class="record.ckStatus === 'expired' ? 'is-bad' : 'is-ok'">
+                {{ record.ckLabel }}
+              </span>
+              <span v-else class="muted">—</span>
+            </template>
+
             <template v-else-if="column.key === 'bindIds'">
               <div v-if="record.bindIds && record.bindIds.length" class="bind-cell">
                 <span
@@ -98,14 +107,22 @@
             </template>
 
             <template v-else-if="column.key === 'action'">
-              <Button type="link" size="small" @click="openEdit(record)">编辑</Button>
-              <Button type="link" size="small" danger @click="openUnbind(record)">解绑</Button>
+              <template v-if="!readonlyGame">
+                <Button type="link" size="small" @click="openEdit(record)">编辑</Button>
+                <Button type="link" size="small" danger @click="openUnbind(record)">解绑</Button>
+              </template>
+              <span v-else class="muted">{{ readonlyTip }}</span>
             </template>
           </template>
         </Table>
 
         <div class="footnote">
-          支持手动添加 / 编辑 / 解绑：只改动该账号（ltuid）下这一个 UID，不影响其它账号；全部操作写入后台审计日志。
+          <template v-if="readonlyGame">
+            {{ gameName(activeGame) }} 的 UID 由用户在聊天里登录时写入插件自己的存储，后台只能查看（{{ readonlyHint }}）。
+          </template>
+          <template v-else>
+            支持手动添加 / 编辑 / 解绑：只改动该账号（ltuid）下这一个 UID，不影响其它账号；全部操作写入后台审计日志。
+          </template>
         </div>
       </div>
     </div>
@@ -168,7 +185,7 @@
   import { ThemeEnum } from '/@/enums/appEnum';
   import type { UidRow } from './api';
   import { uidApi } from './api';
-  import { GAME_TABS, MOCK_UIDS } from './data';
+  import { GAME_TABS, MOCK_UIDS, READONLY_GAMES } from './data';
   import GameIcon from '../_shared/GameIcon.vue';
   import GConfirmModal from '../_shared/dialog/GConfirmModal.vue';
   import GSearch from '../_shared/form/GSearch.vue';
@@ -180,7 +197,17 @@
   defineOptions({ name: 'Uids' });
 
   /* ------------------------------ 添加 / 编辑 UID ------------------------------ */
-  const gameOptions = GAME_TABS.map((g) => ({ label: g.label, value: g.key }));
+  /** 只读游戏（鸣潮 / 终末地 / 异环）：UID 由插件落盘，后台不可写 */
+  const readonlyGame = computed(() => READONLY_GAMES.includes(activeGame.value));
+  const readonlyTip = computed(() => '只读');
+  const readonlyHint = computed(() =>
+    activeGame.value === 'waves'
+      ? '鸣潮 UID 由 #ww登录 写入插件存储'
+      : activeGame.value === 'end'
+        ? '终末地 UID 由 #end扫码登录 写入插件存储'
+        : '异环 UID 由 #nte登录 写入插件存储',
+  );
+  const gameOptions = GAME_TABS.filter((g) => !READONLY_GAMES.includes(g.key)).map((g) => ({ label: g.label, value: g.key }));
   const accountOptions = ref<{ label: string; value: number }[]>([]);
 
   const edit = reactive({
@@ -193,6 +220,10 @@
   });
 
   function openEdit(row?: UidRow) {
+    if (readonlyGame.value && !row) {
+      message.info(`${gameName(activeGame.value)} 的 UID 只能在聊天里登录生成，后台不支持手工添加`);
+      return;
+    }
     if (row) {
       edit.origin = String(row.uid);
       edit.ltuid = Number(row.ltuid);
@@ -299,6 +330,7 @@
     { title: 'UID', dataIndex: 'uid', key: 'uid', width: 170 },
     { title: '游戏', key: 'game', width: 158 },
     { title: '归属账号', key: 'ltuid', width: 145 },
+    { title: 'CK', key: 'ck', width: 112 },
     { title: '绑定用户', dataIndex: 'bindIds', key: 'bindIds' },
     { title: '操作', key: 'action', width: 130, fixed: 'right' as const },
   ];
@@ -434,6 +466,22 @@
   .muted {
     opacity: 0.5;
     font-size: 12px;
+  }
+
+  .ck-chip {
+    display: inline-block;
+    padding: 1px 8px;
+    font-size: 12px;
+    line-height: 1.6;
+    border-radius: 10px;
+  }
+  .ck-chip.is-ok {
+    color: var(--g-green);
+    background: rgb(63 174 114 / 12%);
+  }
+  .ck-chip.is-bad {
+    color: var(--g-amber);
+    background: rgb(232 162 58 / 14%);
   }
 
   .footnote {

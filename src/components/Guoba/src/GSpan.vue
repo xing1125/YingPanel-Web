@@ -88,7 +88,7 @@
       display: inline-block;
       width: 22px;
       height: 6px;
-      background: #eaeaea;
+      background: var(--g-track);
       border-radius: 3px;
     }
   }

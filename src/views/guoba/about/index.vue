@@ -352,30 +352,8 @@
     border-radius: 2px;
   }
 
-  .db-about__block :deep(.ant-descriptions-view) {
-    overflow: hidden;
-    background: transparent;
-    border: 1px solid var(--g-card-border);
-    border-radius: 10px;
-    box-shadow: none;
-  }
-
-  .db-about__block :deep(.ant-descriptions-row > th),
-  .db-about__block :deep(.ant-descriptions-row > td) {
-    padding: 9px 12px;
-    border-color: var(--g-card-border);
-  }
-
-  .db-about__block :deep(.ant-descriptions-item-label) {
-    font-size: 12px;
-    color: var(--g-text-mute);
-    background: var(--g-card-bg-soft);
-  }
-
-  .db-about__block :deep(.ant-descriptions-item-content) {
-    font-size: 12.5px;
-    color: var(--g-text-sub);
-  }
+  /* Descriptions 视觉（边框/圆角/透明底/分隔线/标签与内容配色）改由
+     guoba-admin.less 全局 .ant-descriptions 接管，此处仅保留页面专属样式 */
 
   /* 依赖名/版本号用等宽字体，扫读对齐 */
   .db-about__deps :deep(.ant-descriptions-item-label),
@@ -384,16 +362,7 @@
     font-size: 11.5px;
   }
 
-  .db-about__block :deep(.ant-descriptions-item-content .ant-tag) {
-    padding: 0 7px;
-    font-size: 11px;
-    font-weight: 550;
-    line-height: 17px;
-    color: var(--g-blue);
-    background: rgb(98 168 234 / 15%);
-    border: none;
-    border-radius: 5px;
-  }
+  /* 标签圆角改由全局 .ant-tag 接管；蓝标签由 antd color="blue" 自带主题 */
 
   .db-about__block :deep(.ant-descriptions-item-content a) {
     color: var(--g-blue);

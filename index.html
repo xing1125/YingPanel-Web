@@ -5,6 +5,23 @@
     <meta charset="UTF-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1" />
     <meta name="renderer" content="webkit" />
+    <script>
+      /* 部署自愈：旧标签页引用的哈希 chunk 被新版本替换后，自动刷新一次（只刷一次防循环） */
+      window.addEventListener('error', function (e) {
+        var t = e.target && e.target.tagName;
+        if ((t === 'SCRIPT' || t === 'LINK') && !window.__chunkReloaded) {
+          window.__chunkReloaded = true;
+          location.reload();
+        }
+      }, true);
+      window.addEventListener('unhandledrejection', function (e) {
+        var msg = String((e && e.reason && (e.reason.message || e.reason)) || '');
+        if (/Loading chunk|dynamically imported|Failed to fetch dynamically/i.test(msg) && !window.__chunkReloaded) {
+          window.__chunkReloaded = true;
+          location.reload();
+        }
+      });
+    </script>
     <meta
       name="viewport"
       content="width=device-width,initial-scale=1.0,minimum-scale=1.0,maximum-scale=1.0,user-scalable=0"

@@ -90,9 +90,9 @@ const setting: ProjectConfig = {
     // Menu width
     menuWidth: 210,
     // Menu mode
-    mode: MenuModeEnum.INLINE,
+    mode: MenuModeEnum.HORIZONTAL, // 一级菜单放顶部（主人指定）
     // Menu type
-    type: MenuTypeEnum.SIDEBAR,
+    type: MenuTypeEnum.TOP_MENU, // 顶栏布局（主人指定）
     // Menu theme
     theme: ThemeEnum.LIGHT,
     // Split menu
@@ -149,8 +149,8 @@ const setting: ProjectConfig = {
   // Automatic screen lock time, 0 does not lock the screen. Unit minute default 0
   lockTime: 0,
 
-  // Whether to show breadcrumbs
-  showBreadCrumb: true,
+  // Whether to show breadcrumbs（已换成分组面包屑 GroupBreadcrumb，这里关掉避免重复）
+  showBreadCrumb: false,
 
   // Whether to show the breadcrumb icon
   showBreadCrumbIcon: true,

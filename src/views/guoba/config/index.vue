@@ -72,7 +72,8 @@
 
 <script lang="ts">
   import type { ConfigTabs } from './types';
-  import { computed, defineComponent, provide, reactive, ref, watch } from 'vue';
+  import { computed, defineComponent, onBeforeUnmount, provide, reactive, ref, watch } from 'vue';
+  import { getToken } from '/@/utils/auth';
   import { Skeleton } from 'ant-design-vue';
   import { PageWrapper } from '/@/components/Page';
   import Icon from '/@/components/Icon';
@@ -154,6 +155,33 @@
       }
 
       loadConfig();
+
+      // 配置双向同步：bot 侧或其它入口改了配置，后台通过 SSE 收到 bot.config-changed，
+      // 自动重载当前配置，避免两边显示不一致。EventSource 带不上 header，token 走 query。
+      let configEs: EventSource | null = null;
+      try {
+        const token = getToken();
+        if (token) {
+          configEs = new EventSource(
+            `/guoba/api/admin/boards/stream?topic=bot.config-changed&token=${encodeURIComponent(token)}`
+          );
+          // 后台 stream 用 `event: board` 发包，必须按该事件名监听（onmessage 收不到）
+          configEs.addEventListener('board', (ev: Event) => {
+            try {
+              const msg = JSON.parse((ev as MessageEvent).data);
+              if (msg?.topic === 'bot.config-changed') loadConfig();
+            } catch {
+              /* 忽略非 JSON 心跳包 */
+            }
+          });
+        }
+      } catch {
+        /* SSE 不可用不影响配置页正常使用 */
+      }
+      onBeforeUnmount(() => {
+        configEs?.close();
+        configEs = null;
+      });
 
       // 切换分组后卡片会重新挂载，折叠状态回到默认
       watch(activeKey, () => {

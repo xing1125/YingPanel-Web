@@ -89,6 +89,7 @@
   import GTablePage from '../_shared/GTablePage.vue';
   import GSearch from '../_shared/form/GSearch.vue';
   import GSelect from '../_shared/form/GSelect.vue';
+  import { fmtFullTime } from '/@/utils/localTime';
   import { auditApi, type AuditRow } from '../sys-users/api';
   import { gm } from '/@/design/gmIcons';
 
@@ -169,8 +170,7 @@
   ]);
 
   function fmtTime(t?: string) {
-    if (!t) return '-';
-    return String(t).replace('T', ' ').replace('Z', '').slice(0, 19);
+    return fmtFullTime(t) || '-';
   }
 
   function risky(action: string): boolean {

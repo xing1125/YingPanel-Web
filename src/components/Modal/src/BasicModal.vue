@@ -161,6 +161,8 @@
         e?.stopPropagation();
         // 过滤自定义关闭按钮的空白区域
         if ((e.target as HTMLElement)?.classList?.contains(prefixCls + '-close--custom')) return;
+        // 提交中（confirmLoading）禁止关闭，防止误触/ESC 半途关掉
+        if (unref(getProps).confirmLoading) return;
         if (props.closeFunc && isFunction(props.closeFunc)) {
           const isClose: boolean = await props.closeFunc();
           visibleRef.value = !isClose;

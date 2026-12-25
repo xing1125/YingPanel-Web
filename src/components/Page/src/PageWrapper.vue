@@ -12,7 +12,10 @@
       </template>
     </PageHeader>
 
-    <div class="overflow-hidden" :class="getContentClass" :style="getContentStyle" ref="contentRef">
+    <!-- 不能加 overflow-hidden：它会把内容区变成裁剪盒，antd 弹层（Select/DatePicker 等
+         默认挂在触发节点内部）在内容末尾附近会被判定"下方放不下"而强制翻转到上方，
+         视觉上表现为下拉远离锚点。横向溢出由各页面自身的 minmax(0,1fr) 栅格兜底 -->
+    <div :class="getContentClass" :style="getContentStyle" ref="contentRef">
       <a-spin :spinning="loading">
         <slot></slot>
       </a-spin>

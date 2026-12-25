@@ -1,6 +1,6 @@
 <template>
   <BasicDrawer v-bind="getProps">
-    <a-spin :wrapperClassName="`${prefixCls} p-2`" :spinning="loading">
+    <a-spin :wrapperClassName="prefixCls" :spinning="loading">
       <div style="margin-bottom: 8px">
         <a-button type="primary" :pre-icon="$gm('plus')" @click="onAdd">新增皮肤</a-button>
       </div>

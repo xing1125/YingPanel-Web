@@ -11,12 +11,16 @@ export interface CronTask {
   id: number;
   name: string;
   cron: string;
+  /** 动作类型：cmd=执行指令（默认）；restart=重启整个 Bot；webhook=发 HTTP 请求；script=本地命令；service=派发事件 */
+  action?: 'cmd' | 'restart' | 'webhook' | 'script' | 'service';
   kind: 'group' | 'private';
   target_id: string;
   target_name?: string;
   cmd: string;
   deliver: boolean;
   enabled: boolean;
+  /** 动作专属参数（webhook/script/service 使用），以 JSON 反序列化后的对象呈现 */
+  payload?: CronPayload;
   created_by?: string;
   created_at?: string;
   updated_at?: string;
@@ -33,12 +37,32 @@ export interface CronTask {
   nextRunAt?: string | null;
 }
 
+/** 动作专属参数（保存时由前端组装为对象，后端以 JSON 字符串落库） */
+export interface CronPayload {
+  // webhook
+  url?: string;
+  httpMethod?: string;
+  headers?: string;
+  body?: string;
+  // script
+  command?: string;
+  args?: string;
+  cwd?: string;
+  timeout?: number;
+  // service
+  service?: string;
+  call?: string;
+  callArgs?: string;
+}
+
 export interface CronList {
   tasks: CronTask[];
   running: number;
   lastTickAt?: string | null;
   enabledCount: number;
   failCount: number;
+  /** 后端是否允许 script 动作（配置 cron.allowScript） */
+  scriptEnabled?: boolean;
 }
 
 export interface CronTarget {
@@ -63,18 +87,24 @@ export interface CronHistoryItem {
   targetId: string;
   targetName?: string;
   source: 'cron' | 'manual';
+  attempt?: number;
+  action?: string;
 }
 
 export interface CronSavePayload {
   id?: number;
   name: string;
   cron: string;
-  kind: 'group' | 'private';
-  targetId: string;
+  /** 动作类型：cmd=执行指令（默认）；restart=重启；webhook=发请求；script=本地命令；service=派发事件 */
+  action?: 'cmd' | 'restart' | 'webhook' | 'script' | 'service';
+  kind?: 'group' | 'private';
+  targetId?: string;
   targetName?: string;
-  cmd: string;
+  cmd?: string;
   deliver?: boolean;
   enabled?: boolean;
+  /** 动作专属参数（webhook/script/service） */
+  payload?: CronPayload;
   confirm: true;
 }
 

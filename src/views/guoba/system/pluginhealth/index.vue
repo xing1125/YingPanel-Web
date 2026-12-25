@@ -9,11 +9,13 @@
           <div class="db-hero__desc">
             磁盘上的插件哪些真的活着、各占了多少空间——「挂着但其实是死的」一眼看穿
             <span v-if="rows.length" class="db-hero__time">· 共 {{ rows.length }} 个插件</span>
+            <span v-if="scannedAt" class="db-hero__time">· 数据采集于 {{ fmtTime(scannedAt) }}（缓存 5 分钟）</span>
           </div>
         </div>
         <div class="db-hero__side">
           <GSearch v-model="q" placeholder="搜索插件名" width="220px" @search="() => {}" />
-          <Button size="small" :loading="loading" @click="loadAll">刷新</Button>
+          <Button size="small" :loading="loading" @click="() => loadAll()">刷新</Button>
+          <Button size="small" :loading="rescanning" danger @click="() => loadAll(true)">重新扫描</Button>
         </div>
       </section>
 
@@ -98,12 +100,19 @@
   import { Icon } from '/@/components/Icon';
   import GSearch from '../_shared/form/GSearch.vue';
   import { pluginHealthApi, type PluginHealthRow } from './api';
+  import { fmtTimeShort } from '/@/utils/localTime';
 
   defineOptions({ name: 'PluginHealth' });
 
   const rows = ref<PluginHealthRow[]>([]);
   const q = ref('');
   const loading = ref(false);
+  const rescanning = ref(false);
+  const scannedAt = ref<string | null>(null);
+
+  function fmtTime(iso: string) {
+    return fmtTimeShort(iso);
+  }
 
   const filtered = computed(() => {
     const kw = q.value.trim().toLowerCase();
@@ -128,14 +137,18 @@
     return `${v >= 100 ? v.toFixed(0) : v.toFixed(1)} ${units[i]}`;
   }
 
-  async function loadAll() {
-    loading.value = true;
+  async function loadAll(force = false) {
+    if (force) rescanning.value = true;
+    else loading.value = true;
     try {
-      rows.value = (await pluginHealthApi.list()) ?? [];
+      const d = await pluginHealthApi.list(force);
+      rows.value = d?.rows ?? [];
+      scannedAt.value = d?.scannedAt ?? null;
     } catch {
       rows.value = [];
     } finally {
       loading.value = false;
+      rescanning.value = false;
     }
   }
 

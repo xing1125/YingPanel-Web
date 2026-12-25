@@ -19,7 +19,7 @@
   </BasicModal>
 </template>
 <script lang="ts">
-  import { defineComponent, computed } from 'vue';
+  import { defineComponent, computed, nextTick, unref } from 'vue';
   import { useI18n } from '/@/hooks/web/useI18n';
   import { useDesign } from '/@/hooks/web/useDesign';
   import { BasicModal, useModalInner } from '/@/components/Modal/index';
@@ -39,7 +39,12 @@
       const lockStore = useLockStore();
 
       const getRealName = computed(() => userStore.getUserInfo?.realName);
-      const [register, { closeModal }] = useModalInner();
+      const [register, { closeModal }] = useModalInner(async () => {
+        // 打开锁屏弹窗时直接聚焦密码框
+        await nextTick();
+        const input = document.querySelector(`.${unref(prefixCls)} input[type="password"]`) as HTMLInputElement | null;
+        input?.focus();
+      });
 
       const [registerForm, { validateFields, resetFields }] = useForm({
         showActionButtonGroup: false,

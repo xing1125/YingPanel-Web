@@ -7,6 +7,10 @@ export interface UidRow {
   bindIds: string[];
   /** 与 bindIds 一一对应的昵称，取不到时为空串 */
   bindNames?: string[];
+  /** CK 状态（与 #ck状态 / 批量续期同一口径） */
+  ckStatus?: 'ok' | 'expired';
+  ckLabel?: string;
+  canRefresh?: boolean;
 }
 
 export interface PageResult<T> {

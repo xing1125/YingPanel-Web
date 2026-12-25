@@ -54,13 +54,13 @@
     margin: 0 0 10px 0;
     position: relative;
     border-radius: 3px;
-    background-color: white;
+    background-color: var(--g-card-bg);
     cursor: pointer;
     border: 1px transparent solid;
-    box-shadow: rgb(0 0 0 / 12%) 0 1px 4px 0, rgb(0 0 0 / 12%) 0 0 2px 0;
+    box-shadow: var(--g-card-shadow);
 
     &:hover {
-      background-color: #f5f7fa;
+      background-color: var(--g-hover);
 
       .remove {
         display: block;
@@ -75,7 +75,7 @@
 
       .label {
         max-width: 160px;
-        color: #9e9e9e;
+        color: var(--g-text-mute);
         padding-right: 1em;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -94,13 +94,13 @@
       position: absolute;
       top: -10px;
       right: -8px;
-      color: #9e9e9e;
+      color: var(--g-text-mute);
       font-size: 18px;
       cursor: pointer;
       display: none;
 
       &:hover {
-        color: #bfbfbf;
+        color: var(--g-text-sub);
       }
     }
   }

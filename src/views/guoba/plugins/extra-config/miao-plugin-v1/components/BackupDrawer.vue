@@ -1,6 +1,6 @@
 <template>
   <BasicDrawer v-bind="getProps">
-    <a-spin wrapperClassName="p-2" :spinning="loading">
+    <a-spin :spinning="loading">
       <div style="margin-bottom: 8px">
         <a-button type="primary" :pre-icon="$gm('plus')" @click="onAdd">新增备份</a-button>
       </div>

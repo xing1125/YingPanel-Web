@@ -119,7 +119,7 @@
 
   .ws-frame-wrap {
     position: relative;
-    /* 同 chat-diag：父级高度 auto 时 flex:1 会把 iframe 压成内联高度 */
+    /* 父级高度 auto 时 flex:1 会把 iframe 压成内联高度 */
     flex: 0 0 auto;
     height: calc(100vh - 230px);
     min-height: 520px;

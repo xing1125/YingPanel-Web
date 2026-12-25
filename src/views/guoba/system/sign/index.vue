@@ -5,18 +5,22 @@
       <section class="db-hero">
         <div class="db-hero__main">
           <div class="db-hero__eyebrow">CHECK-IN ANALYTICS</div>
-          <div class="db-hero__title">{{ scope === 'mys' ? '游戏签到' : '鸣潮签到' }}</div>
+          <div class="db-hero__title">{{ heroTitle }}</div>
           <div class="db-hero__desc" v-if="scope === 'mys'">
             每日签到人次、各游戏完成度与账号级明细
             <span v-if="overview.meta.lastAt" class="db-hero__time">
               · 最近一条 {{ shortTime(overview.meta.lastAt) }}
             </span>
           </div>
-          <div class="db-hero__desc" v-else>
+          <div class="db-hero__desc" v-else-if="scope === 'waves'">
             连续天数、漏签与奖励明细 · 数据来自 Cloudtide Waves-plugin 签到计划（每日 {{ wFixedTime }} 触发）
             <span v-if="wOverview.meta.lastAt" class="db-hero__time">
               · 最近一条 {{ shortTime(wOverview.meta.lastAt) }}
             </span>
+          </div>
+          <div class="db-hero__desc" v-else>
+            {{ scope === 'ark' ? '森空岛 cred 登录 · 聊天里发 #ak签到' : scope === 'end' ? '森空岛 cred 登录 · 每日 08:05 自动签到' : '塔吉多 refresh_token 登录 · 每日 08:05 自动签到' }}
+            · 数据来自 {{ scope === 'ark' ? 'arknights-uid' : scope === 'end' ? 'Endfield-Plugin' : 'NTE-Plugin' }} 签到台账
           </div>
         </div>
         <div class="db-hero__side">
@@ -25,6 +29,9 @@
             :options="[
               { value: 'mys', label: '游戏签到' },
               { value: 'waves', label: '鸣潮签到' },
+              { value: 'end', label: '终末地签到' },
+              { value: 'nte', label: '异环签到' },
+              { value: 'ark', label: '明日方舟签到' },
             ]"
             label="签到数据源"
             @update:model-value="switchScope"
@@ -39,13 +46,17 @@
             label="统计区间"
             @update:model-value="setDays($event as number)"
           />
-          <Button size="small" :loading="scope === 'mys' ? loading : wLoading" @click="refresh">刷新</Button>
+          <Button v-if="!isLedgerScope" size="small" :loading="scope === 'mys' ? loading : wLoading" @click="refresh">刷新</Button>
           <Button v-if="scope === 'mys'" size="small" class="sign-issue-btn" @click="openIssues">
             账号体检
             <span v-if="issueBadge" class="sign-issue-btn__badge">{{ issueBadge }}</span>
           </Button>
         </div>
       </section>
+
+      <!-- 终末地 / 异环：签到台账面板（以下是 mys / waves 专用区块） -->
+      <LedgerSignPanel v-if="isLedgerScope" :game="ledgerGame" :days="days" />
+      <template v-else>
 
       <!-- ============================ 签到健康度 ============================ -->
       <section v-if="scope === 'mys'" class="g-card sign-health">
@@ -512,9 +523,11 @@
           </div>
         </div>
       </div>
+      </template>
     </div>
 
     <!-- ============================ 某天明细弹窗 ============================ -->
+
     <GModal v-model:visible="dayModal.visible" eyebrow="SIGN DETAIL" title="签到明细" :subtitle="dayModal.date" size="xl" body-height="62vh">
       <!-- 游戏签到 -->
       <template v-if="scope === 'mys' && dayData">
@@ -974,7 +987,8 @@
   import GameIcon from '../_shared/GameIcon.vue';
   import GConfirmModal from '../_shared/dialog/GConfirmModal.vue';
   import type { SignDay, SignHealth, SignIssues, SignOverview, SignRecord, WavesDay, WavesOverview } from './api';
-  import { signApi, wavesApi } from './api';
+  import { signApi, wavesApi, type LedgerGame } from './api';
+  import LedgerSignPanel from './LedgerSignPanel.vue';
   import { downloadCsv } from '/@/utils/export/csv';
   import { gm } from '/@/design/gmIcons';
   import { fmtDateTime, fmtTimeShort } from '/@/utils/localTime';
@@ -1019,7 +1033,18 @@
 
   /* ------------------------------ 数据源切换（游戏 / 鸣潮） ------------------------------ */
 
-  const scope = ref<'mys' | 'waves'>('mys');
+  /** 数据源：mys=米游社签到流水 / waves=鸣潮计划归档 / end·nte·ark=插件签到台账 */
+  const scope = ref<'mys' | 'waves' | 'end' | 'nte' | 'ark'>('mys');
+
+  const isLedgerScope = computed(() => scope.value === 'end' || scope.value === 'nte' || scope.value === 'ark');
+  const ledgerGame = computed(() => (scope.value === 'ark' ? 'ark' : scope.value === 'end' ? 'end' : 'nte') as LedgerGame);
+  const heroTitle = computed(() => {
+    if (scope.value === 'waves') return '鸣潮签到';
+    if (scope.value === 'ark') return '明日方舟签到';
+    if (scope.value === 'end') return '终末地签到';
+    if (scope.value === 'nte') return '异环签到';
+    return '游戏签到';
+  });
   const wBooting = ref(true);
   const wLoading = ref(false);
   const wOverview = ref<WavesOverview>({
@@ -1461,6 +1486,7 @@
   }
 
   function refresh() {
+    if (isLedgerScope.value) return;
     if (scope.value === 'mys') {
       loadAll();
     } else {
@@ -1469,8 +1495,11 @@
   }
 
   function switchScope(v: any) {
-    scope.value = v === 'waves' ? 'waves' : 'mys';
-    if (scope.value === 'waves' && wBooting.value) {
+    const next = ['mys', 'waves', 'end', 'nte', 'ark'].includes(v) ? v : 'mys';
+    scope.value = next;
+    // 台账面板自己拉数据，这里只管 mys / waves 两条老数据链
+    if (isLedgerScope.value) return;
+    if (next === 'waves' && wBooting.value) {
       loadWaves();
     } else {
       nextTick(renderTrend);
@@ -1506,6 +1535,7 @@
 
   function setDays(d: number) {
     days.value = d;
+    if (isLedgerScope.value) return;
     if (scope.value === 'mys') {
       loadAll();
     } else {

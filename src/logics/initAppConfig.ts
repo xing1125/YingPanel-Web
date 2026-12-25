@@ -31,6 +31,15 @@ export function initAppConfigStore() {
   const localeStore = useLocaleStore();
   const appStore = useAppStore();
   let projCfg: ProjectConfig = Persistent.getLocal(PROJ_CFG_KEY) as ProjectConfig;
+  /* 设置版本迁移（P3-12）：代码里的默认值改动，老浏览器缓存会一直覆盖掉。
+   * 版本号 +1 时，把被坑过的字段从缓存里删掉、回落到代码默认。
+   * 历史案例：面包屑开关、菜单模式——各踩过一次。 */
+  const SETTING_VERSION = 2;
+  const SETTING_VERSION_KEY = 'GUOBA_SETTING_VERSION';
+  if (Persistent.getLocal(SETTING_VERSION_KEY) !== SETTING_VERSION && projCfg) {
+    delete (projCfg as Recordable).menuSetting?.mode;
+    if (projCfg.headerSetting) delete projCfg.headerSetting.showBreadcrumb;
+  }
   projCfg = deepMerge(projectSetting, projCfg || {});
   // 强制开启深浅色切换按钮：老版本 localStorage 里缓存的 false 会覆盖默认值
   projCfg.showDarkModeToggle = true;
@@ -58,6 +67,8 @@ export function initAppConfigStore() {
     console.log(error);
   }
   appStore.setProjectConfig(projCfg);
+  // 迁移完成才记版本号：中途崩了下次还会再迁一次（幂等）
+  Persistent.setLocal(SETTING_VERSION_KEY, SETTING_VERSION);
 
   // 手机 / 窄屏（<768px）默认折叠侧栏为 mini 模式，保证内容区可用；桌面端不受影响
   if (window.innerWidth < 768) {

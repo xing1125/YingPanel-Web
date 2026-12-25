@@ -1,20 +1,33 @@
 <template>
   <BasicModal @register="registerModal" :title="title" :width="500" @ok="onSubmit" @cancel="onCancel">
     <a-spin :spinning="loading">
-      <DirectoryTree :treeData="treeData" :loadData="onLoadData" expandAction="dblclick" @select="onSelect">
-        <template #title="{ title, key }">
-          <span v-html="title"></span>
-        </template>
-      </DirectoryTree>
+      <a-empty v-if="loadError" description="目录加载失败">
+        <a-button size="small" @click="loadRoot">重试</a-button>
+      </a-empty>
+      <div v-else class="ps-tree-scroll">
+        <DirectoryTree :treeData="treeData" :loadData="onLoadData" expandAction="dblclick" @select="onSelect">
+          <template #title="{ title, key }">
+            <span>{{ title }}</span>
+          </template>
+        </DirectoryTree>
+      </div>
     </a-spin>
     <template #footer>
       <a-row type="flex" justify="space-between">
         <a-col>
-          <a-button type="primary" :disabled="!currentNode" @click="onCreate">创建新目录</a-button>
+          <a-tooltip title="请先选择一个目录" :disabled="!!currentNode">
+            <span class="ps-btn-wrap">
+              <a-button type="primary" :disabled="!currentNode" @click="onCreate">创建新目录</a-button>
+            </span>
+          </a-tooltip>
         </a-col>
         <a-col>
           <a-button @click="onCancel">取消</a-button>
-          <a-button type="primary" @click="onSubmit">确定</a-button>
+          <a-tooltip title="请先选择一个目录" :disabled="!!currentNode">
+            <span class="ps-btn-wrap">
+              <a-button type="primary" :disabled="!currentNode" @click="onSubmit">确定</a-button>
+            </span>
+          </a-tooltip>
         </a-col>
       </a-row>
     </template>
@@ -39,6 +52,7 @@
   const { createPrompt } = usePrompt();
 
   const loading = ref(true);
+  const loadError = ref(false);
   const treeData = ref<any[]>([]);
   const selectedKey = ref('');
   const currentNode = ref();
@@ -66,7 +80,10 @@
   async function loadRoot() {
     try {
       loading.value = true;
+      loadError.value = false;
       treeData.value = await defHttp.get({ url: Api.treeRoot });
+    } catch (e) {
+      loadError.value = true;
     } finally {
       loading.value = false;
     }
@@ -110,4 +127,29 @@
   }
 </script>
 
-<style scoped></style>
+<style scoped>
+  /* 目录树：限高滚动 + 细滚动条（复用 guoba-dialog.less 的 thin / --g-track 方案） */
+  .ps-tree-scroll {
+    max-height: 360px;
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--g-track) transparent;
+  }
+
+  .ps-tree-scroll::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .ps-tree-scroll::-webkit-scrollbar-thumb {
+    background: var(--g-track);
+    background-clip: padding-box;
+    border: 2px solid transparent;
+    border-radius: 8px;
+  }
+
+  /* tooltip 包 disabled 按钮时，用 span 兜住 hover 命中区 */
+  .ps-btn-wrap {
+    display: inline-block;
+  }
+</style>

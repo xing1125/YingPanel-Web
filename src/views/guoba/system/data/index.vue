@@ -254,7 +254,7 @@
                   <span v-if="record.dir" class="g-muted">{{ record.childCount ?? 0 }} 项</span>
                   <span v-else>{{ fmtSize(record.size) }}</span>
                 </template>
-                <template v-else-if="column.key === 'mtime'">{{ (record.mtime || '').replace('T', ' ').slice(0, 19) }}</template>
+                <template v-else-if="column.key === 'mtime'">{{ fmtFullTime(record.mtime) }}</template>
                 <template v-else-if="column.key === 'action'">
                   <Button v-if="!record.dir" type="link" size="small" @click="openFile(record.path)">编辑</Button>
                   <span v-if="!record.dir && record.backupCount" class="g-muted fs-12">备份 {{ record.backupCount }}</span>
@@ -347,7 +347,7 @@
           </div>
           <div class="dm-meta__item">
             <dt>修改时间</dt>
-            <dd>{{ (fileContent.mtime || '').replace('T', ' ').slice(0, 19) }}</dd>
+            <dd>{{ fmtFullTime(fileContent.mtime) }}</dd>
           </div>
         </dl>
         <GInput v-model="fileModal.text" type="textarea" :rows="20" class="mono dm-editor__area" />
@@ -424,6 +424,7 @@
 </template>
 
 <script setup lang="ts">
+  import { fmtFullTime, fmtTimeShort } from '/@/utils/localTime';
   import { computed, onMounted, reactive, ref, unref } from 'vue';
   import { Button, Table, message } from 'ant-design-vue';
   import { PageWrapper } from '/@/components/Page';
@@ -495,7 +496,7 @@
     }
   }
 
-  const shortTime = (iso?: string) => (iso ? iso.slice(5, 16).replace('T', ' ') : '');
+  const shortTime = (iso?: string) => fmtTimeShort(iso);
 
   /* ------------------------------ 数据域 ------------------------------ */
 
@@ -818,7 +819,7 @@
       const res = await dataApi.getBackups(100);
       backups.value = (res?.list ?? []).map((x) => ({
         ...x,
-        created_at: (x.created_at || '').replace('T', ' ').slice(0, 19),
+        created_at: fmtFullTime(x.created_at),
       }));
     } catch {
       backups.value = [];

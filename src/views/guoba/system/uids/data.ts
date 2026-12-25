@@ -1,15 +1,23 @@
 import type { UidRow } from './api';
 
-/** 与 MysUsers.uids 的 key 对齐 */
+/** 与 MysUsers.uids 的 key 对齐（waves/end/nte 为独立数据源，只读） */
 export const GAME_TABS = [
   { key: 'gs', label: '原神', color: 'gold' },
   { key: 'sr', label: '星穹铁道', color: 'blue' },
   { key: 'zzz', label: '绝区零', color: 'purple' },
   { key: 'waves', label: '鸣潮', color: 'volcano' },
+  { key: 'end', label: '终末地', color: 'orange' },
+  { key: 'nte', label: '异环', color: 'geekblue' },
   { key: 'bh3', label: '崩坏3', color: 'cyan' },
   { key: 'bh2', label: '崩坏学园2', color: 'geekblue' },
   { key: 'wd', label: '未定事件簿', color: 'magenta' },
 ];
+
+/**
+ * 只读游戏：UID 由用户在聊天里登录时写入插件自己的存储，
+ * 后台不能手工增删（写了也会被插件覆盖），页面上的添/改/解绑要禁用。
+ */
+export const READONLY_GAMES = ['waves', 'end', 'nte'];
 
 /** 演示数据：按游戏分组的 UID 列表 */
 export const MOCK_UIDS: UidRow[] = [

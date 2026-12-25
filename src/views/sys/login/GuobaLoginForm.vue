@@ -50,7 +50,7 @@
         </GInput>
       </div>
       <a-button block type="primary" size="large" :loading="loading" @click="handleLogin">登 录</a-button>
-      <p class="glf__tip">默认超管账号 admin / admin，首次登录后请及时修改密码</p>
+      <p class="glf__tip">仅限机器人主人登录 · 凭据由主人自行保管</p>
     </template>
 
     <!-- 验证码登录 -->

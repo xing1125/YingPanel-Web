@@ -5,7 +5,9 @@
       <!-- logo -->
       <AppLogo v-if="getShowHeaderLogo || getIsMobile" :class="`${prefixCls}-logo`" :theme="getHeaderTheme" :style="getLogoWidth" />
       <LayoutTrigger v-if="(getShowContent && getShowHeaderTrigger && !getSplit && !getIsMixSidebar) || getIsMobile" :theme="getHeaderTheme" :sider="false" />
-      <LayoutBreadcrumb v-if="getShowContent && getShowBread" :theme="getHeaderTheme" />
+      <!-- 分组面包屑已替代 vben 自带的（那个基于真实路由层级，看不到前端合成的分组） -->
+      <!-- 分组面包屑：侧栏的分组是前端合成的，antd 面包屑看不到层级 -->
+      <GroupBreadcrumb v-if="getShowContent" />
     </div>
     <!-- left end -->
 
@@ -82,6 +84,7 @@
   } from './components';
   import { useAppInject } from '/@/hooks/web/useAppInject';
   import { useDesign } from '/@/hooks/web/useDesign';
+  import GroupBreadcrumb from './components/GroupBreadcrumb';
 
   // import { createAsyncComponent } from '/@/utils/factory/createAsyncComponent';
   import { useLocale } from '/@/locales/useLocale';
@@ -93,6 +96,7 @@
       AppLogo,
       LayoutTrigger,
       LayoutBreadcrumb,
+      GroupBreadcrumb,
       LayoutMenu,
       UserDropDown,
       // AppLocalePicker,

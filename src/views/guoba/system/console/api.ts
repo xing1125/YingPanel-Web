@@ -16,6 +16,16 @@ export interface ConsoleStatus {
   friendCount: number;
   selfId: string;
   master: string;
+  /** 运行时资料（老版本后端没有这个字段，页面按缺失降级） */
+  bot?: {
+    name: string;
+    avatar: string;
+    adapter: string;
+    version: string;
+    onlineSince: number;
+    uptimeMs: number;
+  } | null;
+  readAt?: number;
 }
 
 export interface ConsoleTarget {

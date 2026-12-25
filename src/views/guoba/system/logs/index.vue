@@ -1,6 +1,8 @@
 <template>
   <PageWrapper title="">
-    <div class="db g-page lg">
+    <Tabs v-model:activeKey="activeTab" class="rtabs" :class="{ 'is-popout': popoutMode }">
+      <TabPane key="logs" tab="运行日志">
+        <div class="db g-page lg" :class="{ 'is-popout': popoutMode }">
       <!-- 页头 -->
       <section class="db-hero">
         <div class="db-hero__main">
@@ -38,36 +40,92 @@
       </section>
 
       <div class="lg-grid">
-        <!-- 左：文件列表 -->
+        <!-- 左：数据源（两层：源 → 视图） -->
         <div class="g-card lg-files">
           <div class="gm-panel__head">
             <div class="gm-panel__title">
               <i><Icon :icon="$gm('folder-open')" :size="13" /></i>
-              日志文件
-              <span class="gm-panel__extra" style="margin-left: 8px">{{ files.length }} 个</span>
+              数据源
+              <span class="gm-panel__extra" style="margin-left: 8px">{{ sourceHint }}</span>
             </div>
           </div>
 
-          <div v-if="filesLoading && !files.length" class="lg-files__sk">
-            <div v-for="i in 5" :key="i" class="g-skeleton g-skeleton--text" />
-          </div>
-          <GEmpty v-else-if="!files.length" title="没有日志文件" desc="Bot 还没有产生 app/logs 下的流水" />
-          <div v-else class="lg-files__list">
-            <button v-for="f in files" :key="f.file" type="button" class="lg-file" :class="{ 'is-active': f.file === activeFile, 'is-error': f.kind === 'error', 'is-console': f.console }" @click="switchFile(f)">
-              <span class="lg-file__main">
-                <span class="lg-file__name">
-                  {{ f.label }}
-                  <em v-if="f.console" class="lg-file__tag is-live">实时</em>
-                  <em v-if="f.today && !f.console" class="lg-file__tag">今天</em>
-                  <em v-else-if="f.gz" class="lg-file__tag is-dim">归档</em>
-                </span>
-                <span class="lg-file__meta">{{ f.desc || `${fmtSize(f.size)} · ${fmtDate(f.mtime)}` }}</span>
-              </span>
-              <span class="lg-file__bar">
-                <i :style="{ width: `${fileBar(f.size)}%` }" />
-              </span>
+          <!-- 第一层：数据源（实时全量 / 历史归档） -->
+          <div class="lg-src">
+            <button
+              type="button"
+              class="lg-src__btn"
+              :class="{ 'is-on': sourceMode === 'live' }"
+              :disabled="!liveStdout && !liveStderr"
+              @click="selectSource('live')"
+            >
+              <span class="lg-src__name">实时控制台</span>
+              <span class="lg-src__desc">{{ liveStdout || liveStderr ? '本次启动全量 · 重启清零' : '进程未重定向 stdout' }}</span>
+            </button>
+            <button type="button" class="lg-src__btn" :class="{ 'is-on': sourceMode === 'archive' }" @click="selectSource('archive')">
+              <span class="lg-src__name">历史归档</span>
+              <span class="lg-src__desc">按天留存 · 可回看</span>
             </button>
           </div>
+
+          <div v-if="filesLoading && !files.length" class="lg-files__sk">
+            <div v-for="i in 4" :key="i" class="g-skeleton g-skeleton--text" />
+          </div>
+          <GEmpty v-else-if="!files.length" title="没有日志文件" desc="Bot 还没有产生日志" />
+
+          <!-- 第二层：实时控制台 → 选视图 -->
+          <template v-else-if="sourceMode === 'live'">
+            <div class="lg-sub">视图</div>
+            <div class="lg-files__list">
+              <button type="button" class="lg-file is-console" :class="{ 'is-active': liveView === 'all' }" @click="selectLiveView('all')">
+                <span class="lg-file__main">
+                  <span class="lg-file__name">
+                    全部输出
+                    <em class="lg-file__tag is-live">实时</em>
+                  </span>
+                  <span class="lg-file__meta">{{ liveStdout ? `${fmtSize(liveStdout.size)} · 启动 → 微信连接全过程` : '暂无' }}</span>
+                </span>
+              </button>
+              <button
+                type="button"
+                class="lg-file is-error"
+                :class="{ 'is-active': liveView === 'error' }"
+                :disabled="!liveStderr"
+                @click="selectLiveView('error')"
+              >
+                <span class="lg-file__main">
+                  <span class="lg-file__name">
+                    仅错误流
+                    <em class="lg-file__tag is-live">实时</em>
+                  </span>
+                  <span class="lg-file__meta">{{ liveStderr ? `${fmtSize(liveStderr.size)} · stderr 异常与崩溃` : '暂无' }}</span>
+                </span>
+              </button>
+            </div>
+            <div class="lg-tip">归档里的「错误日志 / 运行流水」内容约 <b>96%~98%</b> 已包含在本页，区别只在留存：本页重启即清零，归档按天保存。</div>
+          </template>
+
+          <!-- 第二层：历史归档 → 选文件 -->
+          <template v-else>
+            <div class="lg-sub">归档文件<span class="lg-sub__n">{{ archiveFiles.length }} 个</span></div>
+            <GEmpty v-if="!archiveFiles.length" title="暂无归档" desc="按天切分的流水还没生成" />
+            <div v-else class="lg-files__list">
+              <button v-for="f in archiveFiles" :key="f.file" type="button" class="lg-file" :class="{ 'is-active': f.file === activeFile, 'is-error': f.kind === 'error' }" @click="switchFile(f)">
+                <span class="lg-file__main">
+                  <span class="lg-file__name">
+                    {{ f.label }}
+                    <em v-if="f.today" class="lg-file__tag">今天</em>
+                    <em v-else-if="f.gz" class="lg-file__tag is-dim">压缩</em>
+                  </span>
+                  <span class="lg-file__meta">{{ fmtSize(f.size) }} · {{ fmtDate(f.mtime) }}</span>
+                </span>
+                <span class="lg-file__bar">
+                  <i :style="{ width: `${fileBar(f.size)}%` }" />
+                </span>
+              </button>
+            </div>
+            <div class="lg-tip">这里的内容是实时控制台的历史切片，重启后依然存在。</div>
+          </template>
         </div>
 
         <!-- 右：内容 -->
@@ -77,12 +135,12 @@
               <i><Icon :icon="$gm('file-text')" :size="13" /></i>
               {{ activeLabel }}
               <span class="gm-panel__extra" style="margin-left: 8px">
-                {{ data.matched }} 条<template v-if="data.matched !== data.total"> / 共 {{ data.total }}</template>
+                {{ countText() }}<template v-if="data.matched !== data.total"> · 窗口内 {{ data.total }} 条</template>
               </span>
             </div>
             <div class="toolbar">
-              <GSearch v-model="query.q" size="sm" width="200px" placeholder="搜索内容 / 上下文" @search="loadEntries()" />
-              <GSelect v-model="query.level" size="sm" width="120px" :options="levelOptions" @change="loadEntries" />
+              <GSearch v-model="query.q" size="sm" width="200px" placeholder="搜索内容 / 上下文" @search="applyQuery()" />
+              <GSelect v-model="query.level" size="sm" width="120px" :options="levelOptions" @change="applyQuery" />
               <GSegmented
                 :model-value="query.lines"
                 :options="[
@@ -110,8 +168,9 @@
               <span class="lg-term-dot is-y" />
               <span class="lg-term-dot is-g" />
               <span class="lg-term-name">{{ activeLabel }}</span>
-              <em v-if="isConsoleFile" class="lg-term-live"><i />LIVE</em>
-              <span class="lg-term-count">{{ data.matched }} 条</span>
+              <em class="lg-term-live" :class="`is-${liveStatus}`" :title="liveTitle"><i />{{ liveLabel }}</em>
+              <span class="lg-term-count" :title="`命中 ${data.matched} 条，当前渲染 ${data.entries.length} 行`">{{ countText() }}</span>
+              <button v-if="!popoutMode" class="lg-term-pop" type="button" title="在独立窗口打开（桌面常驻）" @click="popout">⧉ 弹出</button>
             </div>
             <div v-if="loading && !data.entries.length" class="lg-skeleton">
               <div v-for="i in 8" :key="i" class="g-skeleton g-skeleton--text" />
@@ -122,7 +181,7 @@
               :desc="query.q || query.level !== 'ALL' ? '换个关键字或把级别切回「全部」' : '有请求进来后会写入新的流水'"
             />
             <div v-else ref="streamRef" class="lg-stream" @scroll="onScroll">
-              <div v-for="(e, i) in data.entries" :key="`${e.time}-${i}`" class="lg-row" :class="[`is-${e.level.toLowerCase()}`, { 'is-open': expanded.has(i) }]">
+              <div v-for="(e, i) in data.entries" :key="rowKey(e)" class="lg-row" :class="[`is-${e.level.toLowerCase()}`, { 'is-open': expanded.has(i) }]">
                 <div class="lg-row__head" @click="toggle(i)">
                   <span class="lg-row__no">{{ i + 1 }}</span>
                   <span class="lg-row__time">{{ e.time || '—' }}</span>
@@ -147,13 +206,19 @@
         :loading="clearing"
         @ok="doClear"
       />
-    </div>
+        </div>
+      </TabPane>
+
+      <TabPane key="runtime" tab="运行大屏">
+        <RuntimeDashboard />
+      </TabPane>
+    </Tabs>
   </PageWrapper>
 </template>
 
 <script setup lang="ts">
   import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, unref } from 'vue';
-  import { Button, Switch } from 'ant-design-vue';
+  import { Button, Switch, Tabs, TabPane } from 'ant-design-vue';
   import { PageWrapper } from '/@/components/Page';
   import { Icon } from '/@/components/Icon';
   import { useMessage } from '/@/hooks/web/useMessage';
@@ -165,19 +230,30 @@
   import GSelect from '../_shared/form/GSelect.vue';
   import GSegmented from '../_shared/form/GSegmented.vue';
   import GConfirmModal from '../_shared/dialog/GConfirmModal.vue';
-  import { logApi, type LogEntriesResult, type LogEntry, type LogFile, type LogSummary } from './api';
+  import { logApi, logStreamUrl, type LogEntriesResult, type LogEntry, type LogFile, type LogSummary } from './api';
+  import RuntimeDashboard from '../runtime/index.vue';
   import { gm } from '/@/design/gmIcons';
   import bgUrl from '/@/assets/images/console-bg.jpg';
 
   /**
    * 运行日志中心
    *
-   * 左侧文件清单（error.log 置顶 + 按天流水），右侧日志流：
-   * 级别筛选走服务端（避免只筛窗口尾部），关键字也走服务端后前端再高亮。
-   * 自动跟随用轮询（2.5s），用户手动上滚离开底部即暂停，回到底部自动恢复。
+   * 左侧是「数据源 → 视图」两层，而不是四个平级文件：
+   *   实时控制台（bot_stdout/stderr，本次启动全量，重启清零）
+   *     └ 全部输出 / 仅错误流
+   *   历史归档（command.YYYY-MM-DD.log / error.log，按天留存）
+   *     └ 具体某一天的文件
+   * 之所以这样分：实测归档 96%~98% 的内容原样存在于 stdout/stderr 里，平铺展示会
+   * 让人误以为有四类日志；真正的差异只有留存策略。
+   *
+   * 右侧日志流：级别筛选与关键字都走服务端（避免只筛窗口尾部），关键字前端再高亮。
+   * 自动跟随优先用 SSE 增量推送，建不上时降级为轮询；用户手动上滚离开底部即暂停。
    */
 
   defineOptions({ name: 'RunLogs' });
+
+  /** 顶部 Tab：运行日志 / 运行大屏 */
+  const activeTab = ref<'logs' | 'runtime'>('logs');
 
   const { createMessage: $message } = useMessage();
   const { getDarkMode } = useRootSetting();
@@ -223,8 +299,54 @@
   });
 
   const activeFile = ref('');
-  const activeLabel = computed(() => files.value.find((f) => f.file === activeFile.value)?.label || '日志');
   const activeMeta = computed(() => files.value.find((f) => f.file === activeFile.value));
+
+  /* ------------------------------ 数据源 / 视图（两层） ------------------------------ */
+  /**
+   * 四个日志文件里，bot_stdout.log 基本是全量母本：实测 command 流水 98%、
+   * error.log 96% 的内容都能在 stdout/stderr 里原样找到。并列展示会让人以为有
+   * 四种日志，所以改成两层：先选「数据源」（实时全量 / 历史归档），再选具体视图。
+   * 两者真正的区别只有留存：stdout 由 pm2 重定向、重启即清零；归档按天留存。
+   */
+  const sourceMode = ref<'live' | 'archive'>('live');
+  const liveView = ref<'all' | 'error'>('all');
+
+  /** 标题跟随「数据源 + 视图」，而不是底层文件名 —— 用户看到的应是「全部输出」而非 bot_stdout.log */
+  const activeLabel = computed(() => {
+    if (sourceMode.value === 'live') return liveView.value === 'error' ? '仅错误流' : '全部输出';
+    return activeMeta.value?.label || '日志';
+  });
+
+  const liveStdout = computed(() => files.value.find((f) => f.console && /stdout/i.test(f.file)) || null);
+  const liveStderr = computed(() => files.value.find((f) => f.console && /stderr/i.test(f.file)) || null);
+  const archiveFiles = computed(() => files.value.filter((f) => !f.console));
+  const sourceHint = computed(() => (sourceMode.value === 'live' ? '本次启动' : `归档 ${archiveFiles.value.length} 个`));
+
+  function currentFileOf(mode = sourceMode.value, view = liveView.value) {
+    if (mode === 'live') {
+      const f = view === 'error' ? liveStderr.value || liveStdout.value : liveStdout.value;
+      return f?.file || '';
+    }
+    return archiveFiles.value[0]?.file || '';
+  }
+
+  function selectSource(mode: 'live' | 'archive') {
+    if (sourceMode.value === mode) return;
+    if (mode === 'live' && !liveStdout.value && !liveStderr.value) return;
+    sourceMode.value = mode;
+    activeFile.value = currentFileOf(mode);
+    expanded.value = new Set();
+    resubscribe();
+  }
+
+  function selectLiveView(view: 'all' | 'error') {
+    if (liveView.value === view) return;
+    if (view === 'error' && !liveStderr.value) return;
+    liveView.value = view;
+    activeFile.value = currentFileOf('live', view);
+    expanded.value = new Set();
+    resubscribe();
+  }
   const isConsoleFile = computed(() => !!activeMeta.value?.console);
   const maxSize = computed(() => Math.max(1, ...files.value.map((f) => f.size)));
 
@@ -302,6 +424,19 @@
     return Math.max(3, Math.round((size / unref(maxSize)) * 100));
   }
 
+  /**
+   * 条数口径：屏幕上的行数 / 命中总数。
+   * 服务端 matched 是过滤后命中总数，entries 才是被 lines 截断后的尾部，
+   * 直接显示 matched 会出现「写着 29678 条、屏幕上只有 300 行」的错觉，
+   * 所以被截断时显式写成 `300 / 29678 条`。
+   */
+  function countText() {
+    const shown = data.value.entries.length;
+    const total = data.value.matched;
+    if (!total) return '0 条';
+    return shown < total ? `${shown} / ${total} 条` : `${total} 条`;
+  }
+
   const ESC: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
   function esc(s: string) {
     return s.replace(/[&<>"']/g, (c) => ESC[c]);
@@ -331,11 +466,14 @@
     try {
       const res = await logApi.getFiles();
       files.value = res.files || [];
+      // 没有控制台文件（进程未重定向 stdout）时，「实时控制台」这一源是空的，直接落到归档
+      if (!files.value.some((f) => f.console)) sourceMode.value = 'archive';
       if (!activeFile.value && files.value.length) {
         // 默认打开「实时控制台」：覆盖启动 → 连接微信全过程
         const consoleFile = files.value.find((f) => f.console && /stdout/i.test(f.file));
         const today = files.value.find((f) => f.today && f.kind === 'command' && !f.gz);
         activeFile.value = (consoleFile || today || files.value[0]).file;
+        sourceMode.value = consoleFile ? 'live' : 'archive';
       }
     } catch (e: any) {
       $message.error(e?.message || '读取日志文件列表失败');
@@ -381,35 +519,44 @@
   async function reload() {
     await Promise.all([loadSummary(), loadFiles(true)]);
     await loadEntries(true);
+    subscribe();
   }
 
   function switchFile(f: LogFile) {
     if (activeFile.value === f.file) return;
     activeFile.value = f.file;
     expanded.value = new Set();
-    startTimer();
-    loadEntries();
+    resubscribe();
   }
 
   function onLinesChange(v: number) {
     query.lines = v;
-    loadEntries();
+    resubscribe();
   }
 
-  /* ------------------------------ 跟随 ------------------------------ */
+  /* ------------------------------ 实时跟随（SSE + 轮询兜底） ------------------------------ */
 
-  let timer: any = null;
+  /** 实时模式下保留的最大行数，超出丢弃最旧，防止 DOM 无限膨胀 */
+  const LIVE_CAP = 2000;
+  /** SSE 连接状态：off / connecting / live / polling */
+  const liveStatus = ref<'off' | 'connecting' | 'live' | 'polling'>('off');
+  const liveLabel = computed(() =>
+    liveStatus.value === 'live' ? 'LIVE' : liveStatus.value === 'polling' ? '轮询' : liveStatus.value === 'connecting' ? '连接中' : 'OFF',
+  );
+  const liveTitle = computed(() => {
+    const m: Record<string, string> = {
+      off: '未连接',
+      connecting: '正在建立实时连接…',
+      live: 'SSE 实时流已连接',
+      polling: '实时流不可用，已降级为轮询',
+    };
+    return m[liveStatus.value];
+  });
 
-  /** 轮询频率：控制台文件 1.5s（启动/连接过程变化快），普通日志 2.5s */
-  function pollInterval() {
-    const f = files.value.find((x) => x.file === activeFile.value);
-    return f?.console ? 1500 : 2500;
-  }
-
-  function startTimer() {
-    if (timer) clearInterval(timer);
-    timer = setInterval(tick, pollInterval());
-  }
+  let es: EventSource | null = null;
+  let pollTimer: any = null;
+  let summaryTimer: any = null;
+  let filesTimer: any = null;
 
   function scrollBottom() {
     const el = streamRef.value;
@@ -432,17 +579,150 @@
     }
   }
 
-  function onFollowChange(v: any) {
-    if (v) {
-      scrollBottom();
-      loadEntries(true);
+  /* 桌面可达性：弹出独立窗口，常驻桌面看实时日志 */
+  const popoutMode = computed(() => new URLSearchParams(location.search).has('popout'))
+  function popout() {
+    const url = `${location.pathname}?popout=1`
+    window.open(url, '_blank', 'width=980,height=640')
+  }
+  /* 稳定 key：内容哈希，避免轮询整体替换时 300 行 v-html 全量重建（卡顿源） */
+  function rowKey(e: any) {
+    return `${e.time}|${e.level}|${e.ctx}|${(e.msg || '').slice(0, 60)}`
+  }
+
+  /* ------------------------------ SSE 实时订阅 ------------------------------ */
+
+  /** 关闭实时流（SSE 或兜底轮询） */
+  function unsubscribe() {
+    if (es) {
+      es.close();
+      es = null;
+    }
+    if (pollTimer) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+    }
+    liveStatus.value = 'off';
+  }
+
+  /** 全量重拉（拿到最新 size）后重新订阅增量流 */
+  async function resubscribe() {
+    unsubscribe();
+    await loadEntries();
+    subscribe();
+  }
+
+  /** 打开 SSE：从当前文件 size 起增量接收新行；订阅前先全量拉一次保证 size 最新 */
+  function subscribe() {
+    unsubscribe();
+    if (!activeFile.value) return;
+    const url = logStreamUrl({
+      file: activeFile.value,
+      from: data.value.size || 0,
+      level: query.level,
+      q: query.q,
+    });
+    liveStatus.value = 'connecting';
+    let esObj: EventSource;
+    try {
+      esObj = new EventSource(url);
+    } catch {
+      fallbackPoll();
+      return;
+    }
+    es = esObj;
+    esObj.onopen = () => {
+      if (es === esObj) liveStatus.value = 'live';
+    };
+    esObj.onmessage = (ev: MessageEvent) => {
+      let msg: any;
+      try {
+        msg = JSON.parse(ev.data);
+      } catch {
+        return;
+      }
+      if (msg.type === 'entries') {
+        appendEntries(msg.entries || []);
+      } else if (msg.type === 'reset') {
+        // 文件被清空 / 轮转：全量重拉，再重新订阅
+        resubscribe();
+      } else if (msg.type === 'error') {
+        fallbackPoll();
+      }
+      // 'open' 事件忽略
+    };
+    esObj.onerror = () => {
+      // 连接异常：主动降级为轮询，避免 EventSource 自动重连造成双通道
+      esObj.close();
+      if (es === esObj) es = null;
+      fallbackPoll();
+    };
+  }
+
+  /** 增量追加；超出 LIVE_CAP 时丢弃最旧行（tail 语义） */
+  function appendEntries(incoming: LogEntry[]) {
+    if (!incoming.length) return;
+    const next = data.value.entries.concat(incoming);
+    let trimmed = next;
+    if (next.length > LIVE_CAP) {
+      trimmed = next.slice(next.length - LIVE_CAP);
+      // 头部被裁掉，展开索引失准，清空展开态
+      expanded.value = new Set();
+    }
+    // 命中总数是「整份文件过滤后的条数」，必须累加而不是被 entries.length 覆盖，
+    // 否则 SSE 推来第一行时 `300 / 29514 条` 会突变成 `301 条`，口径直接崩掉。
+    data.value = {
+      ...data.value,
+      entries: trimmed,
+      matched: data.value.matched + incoming.length,
+      total: data.value.total + incoming.length,
+      counts: bumpCounts(data.value.counts, incoming),
+    };
+    if (follow.value && nearBottom()) {
+      nextTick(scrollBottom);
     }
   }
 
-  function tick() {
-    if (document.hidden || !follow.value) return;
-    loadEntries(true);
+  function bumpCounts(base: Record<string, number>, list: LogEntry[]) {
+    const c: Record<string, number> = { ...(base || {}) };
+    for (const e of list) {
+      const k = e.level || 'INFO';
+      c[k] = (c[k] || 0) + 1;
+    }
+    return c;
+  }
+
+  /** SSE 不可用时的兜底：低频整拉（沿用 loadEntries 的渲染守卫） */
+  function fallbackPoll() {
+    if (pollTimer) return;
+    liveStatus.value = 'polling';
+    const iv = files.value.find((x) => x.file === activeFile.value)?.console ? 800 : 2000;
+    pollTimer = setInterval(() => {
+      if (document.hidden || !follow.value) return;
+      loadEntries(true);
+    }, iv);
+  }
+
+  /** 概要 / 文件列表低频刷新（与实时流解耦，避免阻塞流渲染） */
+  function startMeta() {
     loadSummary();
+    loadFiles(true);
+    if (summaryTimer) clearInterval(summaryTimer);
+    if (filesTimer) clearInterval(filesTimer);
+    summaryTimer = setInterval(loadSummary, 15000);
+    filesTimer = setInterval(() => loadFiles(true), 60000);
+  }
+
+  /** 筛选 / 搜索变化：全量重拉 + 重新订阅（from 与过滤条件都变了） */
+  function applyQuery() {
+    resubscribe();
+  }
+
+  function onFollowChange(v: any) {
+    if (v) {
+      scrollBottom();
+      resubscribe();
+    }
   }
 
   onMounted(async () => {
@@ -450,11 +730,14 @@
     await loadEntries();
     await nextTick();
     scrollBottom();
-    startTimer();
+    startMeta();
+    subscribe();
   });
 
   onBeforeUnmount(() => {
-    if (timer) clearInterval(timer);
+    unsubscribe();
+    if (summaryTimer) clearInterval(summaryTimer);
+    if (filesTimer) clearInterval(filesTimer);
   });
 
   /* ------------------------------ 行操作 ------------------------------ */
@@ -658,7 +941,8 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
-    max-height: var(--lg-h);
+    /* 数据源分段 + 分组标题约占 120px，列表滚动区相应收窄 */
+    max-height: calc(var(--lg-h) - 120px);
     padding-top: 8px;
     overflow-y: auto;
     scrollbar-width: thin;
@@ -669,6 +953,93 @@
     flex-direction: column;
     gap: 10px;
     padding: 10px 2px;
+  }
+
+  /* ---------------- 数据源（第一层） ---------------- */
+  .lg-src {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 2px 2px;
+  }
+
+  .lg-src__btn {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 100%;
+    padding: 7px 9px;
+    text-align: left;
+    cursor: pointer;
+    background: var(--g-chip-bg);
+    border: 1px solid transparent;
+    border-radius: 9px;
+    transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+
+    &:hover:not(:disabled) {
+      background: var(--g-hover);
+    }
+
+    &.is-on {
+      background: linear-gradient(135deg, color-mix(in srgb, var(--g-blue) 16%, transparent), color-mix(in srgb, var(--g-blue) 5%, transparent));
+      border-color: color-mix(in srgb, var(--g-blue) 36%, transparent);
+      box-shadow: 0 6px 16px -12px color-mix(in srgb, var(--g-blue) 70%, transparent);
+
+      .lg-src__name {
+        color: var(--g-blue);
+      }
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.45;
+    }
+  }
+
+  .lg-src__name {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--g-text-sub);
+  }
+
+  .lg-src__desc {
+    font-size: 10px;
+    line-height: 1.35;
+    color: var(--g-text-mute);
+  }
+
+  /* ---------------- 视图分组标题（第二层） ---------------- */
+  .lg-sub {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    padding: 10px 4px 0;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--g-text-mute);
+  }
+
+  .lg-sub__n {
+    margin-left: auto;
+    font-weight: 500;
+    letter-spacing: 0;
+    opacity: 0.8;
+  }
+
+  .lg-tip {
+    padding: 7px 8px;
+    margin-top: 8px;
+    font-size: 10.5px;
+    line-height: 1.55;
+    color: var(--g-text-mute);
+    background: var(--g-chip-bg);
+    border-radius: 8px;
+
+    b {
+      font-weight: 600;
+      color: var(--g-text-sub);
+    }
   }
 
   .lg-file {
@@ -740,6 +1111,16 @@
 
       &.is-active::before {
         opacity: 1;
+      }
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.45;
+
+      &:hover {
+        background: transparent;
+        transform: none;
       }
     }
   }
@@ -999,6 +1380,61 @@
     font-variant-numeric: tabular-nums;
   }
 
+  .lg-term-pop {
+    margin-left: 10px;
+    padding: 2px 8px;
+    font-size: 11px;
+    color: #9db4d8;
+    background: rgb(255 255 255 / 8%);
+    border: 1px solid rgb(126 166 224 / 20%);
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .lg-term-pop:hover {
+    background: rgb(255 255 255 / 14%);
+  }
+
+  /* popout 模式：隐藏侧栏/页头，终端占满，作为桌面常驻窗口 */
+  .lg.is-popout .lg-files,
+  .lg.is-popout .db-hero,
+  .lg.is-popout .db-kpi {
+    display: none;
+  }
+  .lg.is-popout .lg-grid {
+    grid-template-columns: 1fr;
+  }
+  .lg.is-popout .lg-view {
+    height: calc(100vh - 28px);
+  }
+
+  /* 顶部 Tab 导航：运行日志 / 运行大屏 */
+  .rtabs {
+    :deep(.ant-tabs-nav) {
+      margin-bottom: 14px;
+      padding: 0 4px;
+    }
+
+    :deep(.ant-tabs-tab) {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    :deep(.ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn) {
+      color: var(--g-blue);
+    }
+
+    :deep(.ant-tabs-ink-bar) {
+      background: var(--g-blue);
+    }
+  }
+
+  /* 弹出常驻模式：只保留日志终端，隐藏 Tab 导航与运行大屏 */
+  .rtabs.is-popout {
+    :deep(.ant-tabs-nav) {
+      display: none;
+    }
+  }
+
   .lg-term-live {
     display: inline-flex;
     gap: 5px;
@@ -1016,6 +1452,18 @@
       background: currentColor;
       border-radius: 50%;
       animation: lg-pulse 1.6s ease-out infinite;
+    }
+
+    &.is-polling {
+      color: #fbbf24;
+    }
+
+    &.is-connecting {
+      color: #9db4d8;
+    }
+
+    &.is-off {
+      color: #5b7194;
     }
   }
 
