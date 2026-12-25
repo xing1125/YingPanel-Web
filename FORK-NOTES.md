@@ -9,7 +9,8 @@
 - `upstream` = 官方上游 `github.com/guoba-yunzai/guoba-plugin-web`（只读，用于同步）
 - `origin` = 历史沿用，仍指向官方上游（**不要向 origin push**）
 - `gitee` = `gitee.com/wangzhicheng001/guoba-pluginfork`（自有，日常 push）
-- `github` = `github.com/xing1125/guoba-plugin-web`（自有，push 需 `-c http.sslVerify=false`）
+- `github` = `github.com/xing1125/YingPanel-Web`（自有，12-26 由 `guoba-plugin-web` 更名；本机 git 协议被代理 502，用 `_backup/github-sync.mjs` 走 API 同步）
+- 本地目录 = `G:/trss-old-end/YingPanel-Web`（12-26 由 `G:/trss-old-end/guoba-web-fork` 更名）
 - 当前分支 `ying-backend` 跟踪 `gitee/ying-backend`
 
 ### 包管理器约定（2026-11-27 锁定）

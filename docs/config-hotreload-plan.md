@@ -167,7 +167,7 @@ A 档完成后新增两条断言：
 | `Guoba-Plugin/server/service/v3/config/ConfigServiceImpl.js` | 新增 `checkHot()` / `applyHot()` / `NO_HOT` / `NO_HOT_FIELDS`；`setConfigData` 与 `removeCardForm` 写盘后清核心 `cfg.config['config.<name>']` + 调 `change_<name>()` + `Bot.em('guoba.config.change')` |
 | `Guoba-Plugin/server/controller/biz/ConfigController.js` | 保存响应返回 `{hot, reason, key, file, coreReloaded, broadcast}`，审计记录是否需重启 |
 | `Guoba-Plugin/server/controller/biz/PluginController.js` | 新增 `_afterPluginSave()`：插件配置保存后广播，并读 `configInfo.hotReload` |
-| `guoba-web-fork/src/views/guoba/config/components/ConfigForm.vue` | toast 分三档：已即时生效 / 已保存（重启后生效 + 原因）/ 保存成功 |
+| `YingPanel-Web/src/views/guoba/config/components/ConfigForm.vue` | toast 分三档：已即时生效 / 已保存（重启后生效 + 原因）/ 保存成功 |
 | `plugins/bot-admin/index.js` | 配置缓存加 mtime 感知（TTL 15s 仅兜底） |
 | `plugins/bot-menu/index.js` | 同上 |
 | `plugins/bot-status/index.js` | 同上 |
