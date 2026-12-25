@@ -49,7 +49,7 @@ bash deploy-to-guoba.sh
 ### 顶层
 
 ```
-guoba-web-fork/
+YingPanel-Web/
 ├── build/                     # Vite 构建配置（purgeIconsOffline、styleImport 等插件）
 ├── docs/upstream/             # 历史变更日志（已归档，不再更新）
 ├── src/                       # 源码（见下方）
