@@ -3,13 +3,15 @@
  * 用法：node build/preview-icons.mjs
  */
 import fs from 'node:fs';
-import { execSync } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 
-const require = createRequire('D:/yunzai-yingbot/Yunzai/app/package.json');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const require = createRequire(path.join(root, 'package.json'));
 const puppeteer = require('puppeteer-core');
 
-const src = fs.readFileSync('D:/yunzai-yingbot/Yunzai/guoba-web-fork/src/design/guobaIcons.ts', 'utf8');
+const src = fs.readFileSync(path.join(root, 'src/design/guobaIcons.ts'), 'utf8');
 const anchor = src.indexOf('const GUIBA_ICONS');
 const start = src.indexOf('{', anchor);
 const end = src.indexOf('\n};', start);
@@ -21,7 +23,7 @@ const cell = (name) =>
 const cells = Object.keys(icons).map(cell).join('');
 
 const iconifyJs = fs.readFileSync(
-  'D:/yunzai-yingbot/Yunzai/guoba-web-fork/node_modules/@iconify/iconify/dist/iconify.min.js',
+  path.join(root, 'node_modules/@iconify/iconify/dist/iconify.min.js'),
   'utf8',
 );
 const html = `<!doctype html><html><head><meta charset="utf-8"><style>
@@ -49,7 +51,9 @@ const html = `<!doctype html><html><head><meta charset="utf-8"><style>
   });
 </script></body></html>`;
 
-const out = 'D:/yunzai-yingbot/Yunzai/guoba-web-fork/build/preview/icon-preview.html';
+const outDir = path.join(root, 'build/preview');
+fs.mkdirSync(outDir, { recursive: true });
+const out = path.join(outDir, 'icon-preview.html');
 fs.writeFileSync(out, html);
 
 const browser = await puppeteer.launch({
@@ -61,6 +65,6 @@ const browser = await puppeteer.launch({
 const page = await browser.newPage();
 await page.goto('file:///' + out.replace(/\\/g, '/'), { waitUntil: 'networkidle0' });
 await new Promise((r) => setTimeout(r, 800));
-await page.screenshot({ path: 'D:/yunzai-yingbot/Yunzai/guoba-web-fork/build/preview/icon-preview.png', fullPage: true });
+await page.screenshot({ path: path.join(outDir, 'icon-preview.png'), fullPage: true });
 console.log('done');
 await browser.close();

@@ -1,5 +1,5 @@
 // 生成 gm 自绘图标集的独立预览页（无需 Bot 重启，直接浏览器打开）
-// 用法：cd /d/yunzai-yingbot/Yunzai/guoba-web-fork && node build/gen-gm-preview.mjs
+// 用法：cd /g/trss-old-end/YingPanel-Web && node build/gen-gm-preview.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
