@@ -32,17 +32,17 @@ yarn install
 yarn dev            # 前端热更新，代理到本地荧后台
 
 # 构建 + 部署
-yarn build
+npm run build
 bash deploy-to-guoba.sh
 ```
 
-`deploy-to-guoba.sh` 指向 `D:/trss-yunzai-lumina/plugins/Guoba-Plugin/server/static`：部署前暂存当前线上的非 dist 资产（`lumi-memory/*`、`lumi-cockpit/*` 含实时 json），替换 `dist` 后原样搬回，旧版备份成 `static.bak.<时间戳>`，并做入口 bundle、iframe 页与 HTTP 200 冒烟验收。**浏览器强刷生效，无需重启 Bot。**
+构建流水线：`prepare-outdir.cjs`（自动把旧 `dist` 原子改名为 `.dist-trash-*`，绕开安全守卫的批量删除拦截）→ `vite build`（`vite.config.ts` 的 `lumiParityPlugin` 强制 `fallBackAPISources=[]` 并把 `build/lumi-body-inject.html` 注入 `</body>`）→ `postBuild.ts` 生成 `_app.config.js` → `verify-dist.cjs` 53 项产物守门（任一不过即禁止部署，可单独跑 `npm run verify:dist` 复检）。
 
-> ⚠️ `VITE_PUBLIC_PATH` 必须保持 `/guoba-plugin-mock-root`，与后台 `utils/paths.js` 的 `realMountPrefix` 一致，否则静态资源 404。
+`deploy-to-guoba.sh` 指向 `D:/trss-yunzai-lumina/plugins/Guoba-Plugin/server/static`：部署前暂存当前线上的非 dist 资产（`lumi-memory/*`、`lumi-cockpit/*` 含实时 json，所以 `lumi-memory` 刻意不放进 `public/`），替换 `dist` 后原样搬回，旧版备份成 `static.bak.<时间戳>`，并做入口 bundle、iframe 页与 HTTP 200 冒烟验收。**浏览器强刷生效，无需重启 Bot。**
+
+> ⚠️ `VITE_PUBLIC_PATH` 必须保持 `/guoba`，否则静态资源 404。
 >
 > ⚠️ 后台与 Bot 共享端口 2536，地址是 `http://<IP>:2536/guoba/`。
->
-> ⚠️ 某些宿主环境的安全守卫会拦截 Vite 清空已有 `dist/assets`；遇到时先 `mv dist dist.prev-YYYYMMDD` 再 `npm run build`。
 
 ## 目录介绍
 

@@ -1,0 +1,59 @@
+<script>(function(){
+  /* 荧的构建标记：只读展示当前线上 build，排查「改了没生效」时不用翻日志 */
+  try{
+    var id='__lumi_build_badge__';
+    if(document.getElementById(id))return;
+    var token=localStorage.getItem('LUMI__TOKEN__PLAIN')||'';
+    if(!token)return;
+    fetch('/guoba/api/admin/lumi/memory/build',{credentials:'same-origin',cache:'no-store',headers:{'guoba-access-token':token}})
+      .then(function(r){return r.ok?r.json():null})
+      .then(function(j){
+        var b=j&&j.ok&&j.result&&j.result.build;
+        if(!b)return;
+        var n=document.createElement('div');
+        n.id=id;
+        n.textContent=b;
+        n.style.cssText='position:fixed;right:12px;bottom:5px;z-index:99999;font:9px/1.4 Consolas,monospace;color:#91a6b8;background:rgba(0,0,0,.18);padding:1px 6px;border-radius:6px;pointer-events:none;opacity:.38';
+        document.body.appendChild(n);
+      }).catch(function(){});
+  }catch(e){}
+})();</script>
+<!-- 生活层增强（今日主线 / 时间轴折叠 / 健康度）：原生 DOM 注入，不碰 Vue bundle -->
+<link rel="stylesheet" href="/guoba/lumi-memory/life-enhance.css">
+<script defer src="/guoba/lumi-memory/life-enhance.js"></script>
+<!-- 记忆域可读性补丁：辅助文字字号/对比度（外挂 CSS，不动 bundle） -->
+<link rel="stylesheet" href="/guoba/lumi-memory/readability.css">
+<!-- 记忆域 Tab 导航模块（数据驱动，A 平铺 / B 分组 可切，不碰打包 JS） -->
+<link rel="stylesheet" href="/guoba/lumi-memory/tabnav.css">
+<script defer src="/guoba/lumi-memory/tabnav.js"></script>
+<!-- LUMI 导航系统：四层导航统一状态记忆 / 切换反馈 / 键盘导航（外挂，不碰 bundle） -->
+<link rel="stylesheet" href="/guoba/lumi-memory/nav-system.css">
+<script defer src="/guoba/lumi-memory/nav-system.js"></script>
+<!-- L1 分组改名：读板块管理页配置的 groupTitles，替换顶栏显示文本（外挂，不碰 bundle） -->
+<script defer src="/guoba/lumi-memory/menu-rename.js"></script>
+<!-- 记忆体检：一个数据一张模块卡（外挂，不碰打包 JS） -->
+<link rel="stylesheet" href="/guoba/lumi-memory/hero-cards.css">
+<script defer src="/guoba/lumi-memory/hero-cards.js"></script>
+<!-- 学习成长徽标条（2026-12-05：体检 tab 首屏显示差分原则/压扁/老话题/网络自学，外挂不碰打包 JS） -->
+<link rel="stylesheet" href="/guoba/lumi-memory/growth-badge.css">
+<script defer src="/guoba/lumi-memory/growth-badge.js"></script>
+<!-- 记忆体检下方区块卡片化（视频/记忆流，纯 CSS 不碰交互） -->
+<link rel="stylesheet" href="/guoba/lumi-memory/section-cards.css">
+<!-- 生活页整体重构（回退时间轴淡化 / 统一卡片 / 视频按来源两栏） -->
+<link rel="stylesheet" href="/guoba/lumi-memory/life-refactor.css">
+<script defer src="/guoba/lumi-memory/life-refactor.js"></script>
+<!-- 概览页运行状态卡（perf.json 可视化，外挂不碰打包 JS） -->
+<script defer src="/guoba/lumi-memory/overview-perf.js"></script>
+<!-- 定时任务页操作列按钮错位修复（纯 CSS，不碰打包 JS；回退删此 link 即可） -->
+<link rel="stylesheet" href="/guoba/lumi-memory/scheduler-fix.css">
+<!-- 用户数据页重设计（KPI 五等分 / 卡片节奏 / 表格滚动，纯 CSS 不碰打包 JS） -->
+<link rel="stylesheet" href="/guoba/lumi-memory/users-redesign.css" id="lumi-users-redesign">
+<script>/* 排障开关：URL 带 ?no-redesign 时移除重设计样式，用来判断问题是否出在这层。
+     用法 http://localhost:2536/guoba/?no-redesign=1#/users-data */
+  if (/[?&]no-redesign/.test(location.search)) {
+    var _lr = document.getElementById('lumi-users-redesign')
+    if (_lr) _lr.remove()
+  }</script>
+<!-- Lumina 帮助菜单后台预览同步（外挂 CSS/JS，带版本参数绕过旧 chunk 缓存） -->
+<link rel="stylesheet" href="/guoba/lumi-memory/help-panel-override.css?v=20261219b">
+<script defer src="/guoba/lumi-memory/help-panel-override.js?v=20261219b"></script>

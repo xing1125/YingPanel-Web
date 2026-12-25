@@ -5,23 +5,106 @@
     <meta charset="UTF-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1" />
     <meta name="renderer" content="webkit" />
-    <script>
-      /* 部署自愈：旧标签页引用的哈希 chunk 被新版本替换后，自动刷新一次（只刷一次防循环） */
-      window.addEventListener('error', function (e) {
-        var t = e.target && e.target.tagName;
-        if ((t === 'SCRIPT' || t === 'LINK') && !window.__chunkReloaded) {
-          window.__chunkReloaded = true;
-          location.reload();
+    <script>/* 部署自愈：旧标签页引用的哈希 chunk 被新版本替换后自动刷新。
+       2026-12-03：原来用 __chunkReloaded 一次性标志，旧标签页若已刷过一次，
+       再遇到 chunk 失败就不再自愈 → 白屏。改为时间窗去重。
+       2026-12-03 二改：加熔断。若 15 秒内已刷 3 次仍失败，说明不是陈旧 chunk
+       而是真的坏了，继续 reload 只会让用户看到「永远加载不出来」。
+       此时停止刷新，改为显示可读提示，把问题暴露出来而不是掩盖。 */
+      (function () {
+        var KEY = '__lumi_chunk_heal'
+        var WINDOW = 15000
+        var MAX = 3
+        function notice (msg) {
+          if (document.getElementById('__lumi_heal_notice__')) return
+          var n = document.createElement('div')
+          n.id = '__lumi_heal_notice__'
+          n.textContent = msg
+          n.style.cssText = 'position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:99999;' +
+            'font:13px/1.7 system-ui,sans-serif;color:#fff;background:#b45309;padding:10px 18px;' +
+            'border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.3);max-width:78vw'
+          ;(document.body || document.documentElement).appendChild(n)
         }
-      }, true);
-      window.addEventListener('unhandledrejection', function (e) {
-        var msg = String((e && e.reason && (e.reason.message || e.reason)) || '');
-        if (/Loading chunk|dynamically imported|Failed to fetch dynamically/i.test(msg) && !window.__chunkReloaded) {
-          window.__chunkReloaded = true;
-          location.reload();
+        function heal (why) {
+          var now = Date.now()
+          var rec = { t: 0, n: 0 }
+          try { rec = JSON.parse(sessionStorage.getItem(KEY) || '{}') || rec } catch (e) {}
+          if (!rec.t || now - rec.t > WINDOW) rec = { t: now, n: 0 }
+          rec.n++
+          rec.t = now
+          try { sessionStorage.setItem(KEY, JSON.stringify(rec)) } catch (e) {}
+          if (rec.n > MAX) {
+            notice('资源反复加载失败（' + rec.n + ' 次），已停止自动刷新。请按 Ctrl+Shift+R 强制刷新；若仍不行，检查控制台 Network 里 404 的文件。')
+            return
+          }
+          location.reload()
         }
-      });
-    </script>
+        window.addEventListener('error', function (e) {
+          var t = e.target && e.target.tagName
+          if (t === 'SCRIPT' || t === 'LINK') heal('asset')
+        }, true)
+        window.addEventListener('unhandledrejection', function (e) {
+          var msg = String((e && e.reason && (e.reason.message || e.reason)) || '')
+          if (/Loading chunk|dynamically imported|Failed to fetch dynamically/i.test(msg)) heal('chunk')
+        })
+      })();
+      /* 白屏自愈：chunk 超时 / 运行时异常会让 Vue 挂不上，#app 就一直停在骨架屏或纯空白。
+         2026-12-03：线上出现过「强刷后整页白」「切页后整页白」，肉眼无法区分「还在加载」
+         和「已经废了」。这里做常驻巡检，只有确实空白才 reload，30 秒内最多一次防死循环。
+         判定刻意保守：有 layout / 表单 / 可点元素 / 足够文案，一律视为正常，
+         所以任何正常页面（含 board 页那种内容在 iframe 里的）都不会被误伤。 */
+      (function () {
+        var KEY = '__lumi_blank_heal_at'
+        var GAP = 3000
+        function inspect () {
+          var app = document.getElementById('app')
+          if (!app) return 'blank'
+          if (app.querySelector('.app-loading')) return 'loading'
+          if (app.querySelector('.ant-layout, form, input, button, .ant-result, .ant-spin')) return 'ok'
+          return (app.innerText || '').trim().length >= 30 ? 'ok' : 'blank'
+        }
+        function warn () {
+          var n = document.getElementById('__lumi_blank_warn__')
+          if (n) return
+          n = document.createElement('div')
+          n.id = '__lumi_blank_warn__'
+          n.textContent = '页面渲染异常，自动恢复未成功。请按 Ctrl+F5 强制刷新，或查看控制台报错。'
+          n.style.cssText = 'position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:99999;' +
+            'font:13px/1.6 system-ui,sans-serif;color:#fff;background:#c0392b;padding:8px 16px;' +
+            'border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.25);max-width:80vw;transition:opacity .6s'
+          document.body.appendChild(n)
+          setTimeout(function () { n.style.opacity = '0'; setTimeout(function () { n.remove() }, 700) }, 9000)
+        }
+        function tick (bad, kind) {
+          if (document.hidden) return setTimeout(function () { tick(bad, kind) }, GAP)
+          var s = inspect()
+          if (s === 'ok') return setTimeout(function () { tick(0, '') }, GAP)
+          bad = s === kind ? bad + 1 : 1
+          // 已确定空白 → 2 轮（约 6 秒）就动手；仍在 loading → 给 5 轮（约 15 秒）留足慢网络余地
+          if (bad <= (s === 'loading' ? 5 : 2)) return setTimeout(function () { tick(bad, s) }, GAP)
+          var cnt = 0
+          try { cnt = Number(sessionStorage.getItem('__lumi_blank_heal_n') || 0) } catch (e) {}
+          // 本次会话已恢复过 2 次还是白 → 不再刷新，直接暴露问题，避免无限重载
+          if (cnt >= 2) { warn(); return }
+          var last = 0
+          try { last = Number(sessionStorage.getItem(KEY) || 0) } catch (e) {}
+          if (last && Date.now() - last < 30000) { warn(); return }
+          try {
+            sessionStorage.setItem(KEY, String(Date.now()))
+            sessionStorage.setItem('__lumi_blank_heal_n', String(cnt + 1))
+            var a = document.getElementById('app')
+            sessionStorage.setItem('__lumi_heal_probe', JSON.stringify({
+              s: s, bad: bad, round: cnt + 1, at: new Date().toISOString(),
+              hash: location.hash, ready: document.readyState,
+              txt: ((a && a.innerText) || '').trim().slice(0, 120),
+              kids: a ? Array.prototype.slice.call(a.children, 0, 6).map(function (c) { return c.className || c.tagName }) : [],
+            }))
+          } catch (e) {}
+          location.reload()
+        }
+        if (document.readyState === 'complete') setTimeout(function () { tick(0, '') }, 1500)
+        else window.addEventListener('load', function () { setTimeout(function () { tick(0, '') }, 1500) })
+      })();</script>
     <meta
       name="viewport"
       content="width=device-width,initial-scale=1.0,minimum-scale=1.0,maximum-scale=1.0,user-scalable=0"

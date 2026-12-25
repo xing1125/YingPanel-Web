@@ -3,6 +3,7 @@ import pkg from './package.json';
 import dayjs from 'dayjs';
 import { loadEnv } from 'vite';
 import { resolve } from 'path';
+import fs from 'fs';
 import { generateModifyVars } from './build/generate/generateModifyVars';
 import { createProxy } from './build/vite/proxy';
 import { wrapperEnv } from './build/utils';
@@ -18,6 +19,39 @@ const __APP_INFO__ = {
   pkg: { dependencies, devDependencies, name, version },
   lastBuildTime: dayjs().format('YYYY-MM-DD HH:mm:ss'),
 };
+
+/** 线上产物对齐补丁：Iconify 离线（禁外部 API 防白屏）+ 原样注入 body 末尾外挂脚本 */
+function lumiParityPlugin(): any {
+  return {
+    name: 'lumi-production-parity',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_options: any, bundle: any) {
+      let count = 0;
+      for (const fileName of Object.keys(bundle)) {
+        const chunk = bundle[fileName];
+        if (chunk.type === 'chunk' && chunk.code && chunk.code.includes('fallBackAPISources')) {
+          chunk.code = chunk.code.replace(/fallBackAPISources\s*=\s*\[[^\]]*\]/g, () => {
+            count++;
+            return 'fallBackAPISources=[]';
+          });
+        }
+      }
+      if (count === 0) {
+        throw new Error('[lumi-parity] 未找到 fallBackAPISources，Iconify 离线补丁未生效');
+      }
+      console.log('[lumi-parity] Iconify fallBackAPISources 已置空: ' + count + ' 处');
+    },
+    transformIndexHtml: {
+      enforce: 'post',
+      handler(html: string) {
+        const snippet = fs.readFileSync(pathResolve('build/lumi-body-inject.html'), 'utf-8').trimEnd();
+        if (!html.includes('</body>')) throw new Error('[lumi-parity] index.html 缺少 </body>');
+        return html.replace('</body>', snippet + '\n</body>');
+      },
+    },
+  };
+}
 
 export default ({ command, mode }: ConfigEnv): UserConfig => {
   const root = process.cwd();
@@ -113,7 +147,7 @@ export default ({ command, mode }: ConfigEnv): UserConfig => {
     },
 
     // The vite plugin used by the project. The quantity is large, so it is separately extracted and managed
-    plugins: createVitePlugins(viteEnv, isBuild),
+    plugins: [...createVitePlugins(viteEnv, isBuild), lumiParityPlugin()],
 
     optimizeDeps: {
       esbuildOptions: {
