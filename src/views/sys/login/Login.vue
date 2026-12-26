@@ -33,9 +33,9 @@
           </span>
         </div>
 
-        <!-- 插画：白底已抠成 alpha，整身站在天空底料上 -->
+        <!-- 整图封面：蓝白梦境中的静谧少女（2026-12-24 新底图），保留室内窗边构图 -->
         <figure class="db-login__art">
-          <img :src="artUrl" alt="荧" />
+          <img :src="artUrl" alt="荧 · 蓝白梦境中的静谧少女" />
         </figure>
 
         <div class="db-login__foot">
@@ -77,7 +77,7 @@
   import QrCodeForm from './QrCodeForm.vue';
   import { useGlobSetting } from '/@/hooks/setting';
   import logoUrl from '/@/assets/images/logo.png';
-  import artUrl from '/@/assets/images/ying-art.png';
+  import artUrl from '/@/assets/images/ying-cover.webp';
 
   defineProps({
     sessionTimeout: {
@@ -213,14 +213,16 @@
     min-width: 0;
   }
 
-  /* ---------------- 插画（整身立绘） ----------------
-   * 白底在 build/brand/gen-login-art.py 里从四边 flood fill 抠成 alpha，
-   * 所以既没有白方块也没有卡片边，人物直接站在天空底料上。 */
+  /* ---------------- 整图封面（蓝白梦境中的静谧少女） ----------------
+   * 直接用带室内窗边构图的整图，圆角卡片承托，与天空底料和蓝白配色呼应。 */
   .@{prefix-cls}__art {
     /* 同时受视口高约束：矮屏上别把版本行顶出屏幕 */
-    width: clamp(200px, min(24vw, 40vh), 320px);
+    width: clamp(230px, min(28vw, 34vh), 360px);
     margin: 0;
-    aspect-ratio: 718 / 1524;
+    aspect-ratio: 2 / 3;
+    overflow: hidden;
+    border-radius: 18px;
+    box-shadow: 0 18px 46px -18px rgb(53 99 180 / 42%), 0 0 0 1px rgb(255 255 255 / 55%);
     pointer-events: none;
   }
 
@@ -228,12 +230,12 @@
     display: block;
     width: 100%;
     height: 100%;
-    object-fit: contain;
+    object-fit: cover;
   }
 
-  /* 深色下白衬衫会有点刺眼，压一点亮度即可（没有白底了，不需要压很狠） */
+  /* 深色下略压亮度，避免窗边高光刺眼 */
   html[data-theme='dark'] .@{prefix-cls}__art img {
-    filter: brightness(0.9) saturate(1.02);
+    filter: brightness(0.88) saturate(1.02);
   }
 
   .@{prefix-cls}__lockup {
