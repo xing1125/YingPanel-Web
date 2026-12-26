@@ -523,6 +523,18 @@
           </div>
         </div>
       </div>
+      <!-- 鸣潮签到数据大屏：原侧栏独立菜单 /plugin/extra/waves-dashboard 已并入本 tab -->
+      <div v-if="scope === 'waves'" class="g-card" style="margin-top:16px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px">
+          <div>
+            <b>鸣潮签到数据大屏</b>
+            <div class="g-muted">含目标群进度、快捷操作与静默开关，同源内嵌，无需跳转到其它页面</div>
+          </div>
+          <Button size="small" @click="waveBoardOpen = !waveBoardOpen">{{ waveBoardOpen ? '收起大屏' : '展开大屏' }}</Button>
+        </div>
+        <iframe v-if="waveBoardOpen" src="/waves-dashboard" title="鸣潮签到数据大屏"
+          style="width:100%;height:760px;border:1px solid var(--border-color);border-radius:10px;background:transparent" />
+      </div>
       </template>
     </div>
 
@@ -1035,6 +1047,8 @@
 
   /** 数据源：mys=米游社签到流水 / waves=鸣潮计划归档 / end·nte·ark=插件签到台账 */
   const scope = ref<'mys' | 'waves' | 'end' | 'nte' | 'ark'>('mys');
+  /** 鸣潮签到 tab 内嵌数据大屏（原独立菜单已并入） */
+  const waveBoardOpen = ref(false);
 
   const isLedgerScope = computed(() => scope.value === 'end' || scope.value === 'nte' || scope.value === 'ark');
   const ledgerGame = computed(() => (scope.value === 'ark' ? 'ark' : scope.value === 'end' ? 'end' : 'nte') as LedgerGame);
