@@ -590,8 +590,8 @@
               v-model="dayAccountFilter"
               :options="[
                 { value: 'all', label: '全部', count: dayAccounts.length },
-                { value: 'fail', label: '仅失败', count: dayData.failAccounts || 0 },
-                { value: 'ok', label: '仅成功', count: dayAccounts.length - (dayData.failAccounts || 0) },
+                { value: 'fail', label: '仅失败', count: dayAccounts.filter((a) => a.finalOk === false || (a.finalOk === undefined && a.fail > 0)).length },
+                { value: 'ok', label: '仅成功', count: dayAccounts.filter((a) => a.finalOk !== false && (a.finalOk !== undefined || a.fail === 0)).length },
                 { value: 'unbound', label: '有未绑', count: dayAccounts.filter((a) => a.unboundGames.length).length },
               ]"
               size="sm"
@@ -621,8 +621,8 @@
                 </div>
               </template>
               <template v-else-if="column.key === 'result'">
-                <span class="g-status" :class="record.fail ? 'is-err' : 'is-ok'">
-                  {{ record.fail ? '失败' : '成功' }}
+                <span class="g-status" :class="(record.finalOk === false || (record.finalOk === undefined && record.fail > 0)) ? 'is-err' : 'is-ok'">
+                  {{ (record.finalOk === false || (record.finalOk === undefined && record.fail > 0)) ? '失败' : '成功' }}
                 </span>
                 <span v-if="record.count > 1" class="sign-acct-ratio">{{ record.ok }}/{{ record.count }}</span>
                 <span v-if="record.unboundGames.length" class="sign-acct-unbound" :title="record.unboundLabels.join('、')">
@@ -1875,11 +1875,11 @@
 
   const dayAccountRows = computed(() => {
     if (dayAccountFilter.value === 'fail') {
-      // 只算真正签到失败；「没绑某游戏」在行内单独提示，不混进失败
-      return dayAccounts.value.filter((a) => a.fail > 0);
+      // 按档案最终状态：当日从未成功才算失败（先失败后补签成功不再算）
+      return dayAccounts.value.filter((a) => a.finalOk === false || (a.finalOk === undefined && a.fail > 0));
     }
     if (dayAccountFilter.value === 'ok') {
-      return dayAccounts.value.filter((a) => a.fail === 0);
+      return dayAccounts.value.filter((a) => a.finalOk !== false && (a.finalOk !== undefined || a.fail === 0));
     }
     if (dayAccountFilter.value === 'unbound') {
       return dayAccounts.value.filter((a) => a.unboundGames.length > 0);
@@ -1891,6 +1891,7 @@
   const dayFailGroups = computed(() => {
     const map = new Map<string, { label: string; kind: string; reason: string; accounts: any[] }>();
     for (const a of dayAccounts.value) {
+      if (a.finalOk === true) continue; // 已补签成功的档案不再计入失败原因聚合
       for (const r of a.failReasons || []) {
         const key = `${r.kind}|${r.label}|${r.reason}`;
         const g = map.get(key) || { label: r.label, kind: r.kind, reason: r.reason, accounts: [] };
