@@ -9,9 +9,9 @@
         <div class="db-kpi__body">
           <div class="db-kpi__label">今日签到</div>
           <div class="db-kpi__value">
-            {{ today.ok }}<small>/ {{ today.total }}</small>
+            {{ today.ok }}<small>/ {{ today.accounts || today.total }}</small>
           </div>
-          <div class="db-kpi__foot">{{ today.total ? `成功率 ${today.rate}%` : '今天还没记录' }}</div>
+          <div class="db-kpi__foot">{{ today.accounts ? `成功率 ${today.rate}%（按档案最终状态 · 原始调用失败 ${today.rawFail ?? today.fail} 条）` : '今天还没记录' }}</div>
         </div>
       </div>
 

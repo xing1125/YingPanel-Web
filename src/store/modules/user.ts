@@ -60,6 +60,13 @@ export const useUserStore = defineStore({
     setToken(info: string | undefined) {
       this.token = info ? info : ''; // for null or undefined value
       setAuthCache(TOKEN_KEY, info);
+      // 荧后台子页（lumi-memory/*.html、板块运行时）从明文键读取 token，走 guoba-access-token 头
+      try {
+        if (info) localStorage.setItem('LUMI__TOKEN__PLAIN', info);
+        else localStorage.removeItem('LUMI__TOKEN__PLAIN');
+      } catch (e) {
+        console.warn('[lumi] 同步明文登录态到子页失败', e);
+      }
     },
     setRoleList(roleList: RoleEnum[]) {
       this.roleList = roleList;
